@@ -117,7 +117,7 @@ img.trailer{width:100%;border-radius:8px;display:block}
 .eprow .epinfo{flex:1}
 .eprow .epbtn{margin-left:auto;text-align:right;white-space:nowrap}
 .epmodal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:60}
-#volBar{position:fixed;right:8px;top:8px;z-index:50;background:rgba(22,18,10,.9);border:1px solid #6b5a2a;border-radius:10px;padding:6px 10px;color:#e8e0c8;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+#volBar{position:fixed;right:8px;top:8px;z-index:90;touch-action:manipulation;background:rgba(22,18,10,.9);border:1px solid #6b5a2a;border-radius:10px;padding:6px 10px;color:#e8e0c8;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.5)}
 #volBar .volrow{display:flex;align-items:center;gap:6px;margin:2px 0}
 #volBar .volrow span{width:34px;text-align:right}
 #volBar input[type=range]{width:110px}
@@ -181,10 +181,19 @@ img.trailer{width:100%;border-radius:8px;display:block}
 <section id="titleCard">
 <div class="card" style="text-align:center"><img class="trailer" src="trailer-title.png" alt="タイトル画像">
 <h2 style="border:0;padding:0;margin-top:10px">WEAK HEART, STRONG WILL</h2>
-<p class="small">弱き心、強き意志 ― 一人用ゲーム（戦闘版）</p>
-<p><button id="newGameBtn" style="font-size:17px;padding:13px 22px">はじめから</button>
-<button id="continueBtn" class="gold" style="font-size:17px;padding:13px 22px">つづきから</button></p>
-<p class="small" id="saveInfo"></p>
+<p class="small">弱き心、強き意志 ― マルチプレイ版（オンライン協力）</p>
+<div style="text-align:left;max-width:540px;margin:0 auto">
+<p class="small">離れた友達と、各自の端末で一緒に遊ぶモードです。<br>ホストの端末がゲームを進行し、参加者は自分のHOの行動だけを操作します。</p>
+<p>ユーザー名 <input id="mpMyName" size="18" placeholder="名前"> <span class="small">（ロビーやチャットで表示されます）</span></p>
+<p class="small"><label><input type="checkbox" id="mpSendPortraitChk"> 自分の立ち絵を送信する</label><br>
+送信しない場合の表示 <select id="mpPortraitStyleSel"><option value="silhouette">シルエット</option><option value="default">デフォルト立ち絵</option></select> <span class="small">（立ち絵を送らない人は、こちらで選んだ姿で表示されます）</span></p>
+<p style="text-align:center"><button type="button" style="font-size:17px;padding:13px 22px" onclick="Mp.openCreate()">部屋を作る（ホスト）</button></p>
+<p class="small">部屋を作って、表示される部屋コードを友達に伝えます。<br>ゲームの進行・セーブ・BGMは、ホストの端末で管理されます。</p>
+<p style="text-align:center"><button type="button" class="gold" style="font-size:17px;padding:13px 22px" onclick="Mp.openJoin()">部屋に入る（参加者）</button></p>
+<p class="small">ホストから教えてもらった部屋コードを入力して参加します。<br>自分の担当するHOの行動だけを操作します。</p>
+<p class="small" id="mpEntryErr" style="color:#e8b4b4"></p>
+</div>
+<div style="display:none"><button id="newGameBtn">はじめから</button><button id="continueBtn" class="gold">つづきから</button><p class="small" id="saveInfo"></p></div>
 <p><button id="logViewBtn" class="sub" onclick="openLogArchive()">ログを見る</button> <span class="small">エンディングに到達した周回の記録（戦闘ログ・戦績）を見られます</span></p>
 <p class="small" id="titleNote" style="color:#e8b4b4"></p>
 <p class="small">効果音 <label><input type="checkbox" id="seOnChk"> ON</label> 音量 <input type="range" id="seVol" min="0" max="100" style="width:130px;vertical-align:middle"> <button class="sub" type="button" id="seTestBtn">テスト再生</button></p>
@@ -192,8 +201,7 @@ img.trailer{width:100%;border-radius:8px;display:block}
 <p class="small">データの持ち運び <button class="sub" type="button" onclick="exportGameData()">書き出す</button> <button class="sub" type="button" onclick="document.getElementById('dataImportFile').click()">読み込む</button><input type="file" id="dataImportFile" accept=".json,application/json" style="display:none" onchange="importGameDataFile(this)"></p>
 <p class="small" style="margin:0 0 6px">セーブや記録をファイルにして、別の端末へ移せます</p>
 <p class="small">BGM <button class="sub" type="button" onclick="openBgmSettings()">BGM設定</button> <span class="small">場面ごとの曲の確認・試聴と、自分の曲ファイルへの差し替えができます。音量は画面右上のバーでいつでも調整できます</span></p>
-<p class="small">マルチプレイ <button class="sub" type="button" onclick="Mp.openEntry()">マルチプレイ（オンライン協力）</button> <span class="small">離れた友達と、各自の端末で一緒に遊べます（ホスト型・2〜5人）</span></p>
-<p style="margin-top:16px"><button id="deleteSaveBtn" class="sub" style="display:none" onclick="askDeleteSave()">セーブデータを消す</button></p>
+<p style="display:none"><button id="deleteSaveBtn" class="sub" style="display:none" onclick="askDeleteSave()">セーブデータを消す</button></p>
 </div>
 </section>
 <section id="setup" class="hidden">
@@ -12899,22 +12907,26 @@ const Mp = {
   hoCount() { return this.settings && this.settings.ho5 ? 5 : 4; },
 
   /* ===== 入口・モーダル ===== */
-  openEntry() {
-    this.closeModals();
+  syncEntryFields() {
     const n = $("mpMyName"); if (n) n.value = this.prefs().name || "";
     const pc = $("mpSendPortraitChk"); if (pc) pc.checked = !!this.prefs().sendPortrait;
     const ps = $("mpPortraitStyleSel"); if (ps) ps.value = this.prefs().portraitStyle || "silhouette";
-    $("mpEntryModal").style.display = "flex";
+  },
+  openEntry() {
+    // 入口はタイトル画面に統合された（旧・入口モーダルは廃止）。戻る操作ではモーダルを閉じてタイトルの項目を同期するだけ。
+    this.closeModals();
+    this.syncEntryFields();
     if (window.SoundFX) SoundFX.play("select");
   },
   openCreate() { this.closeModals(); $("mpCreateModal").style.display = "flex"; if (window.SoundFX) SoundFX.play("select"); },
   openJoin(code) {
     this.closeModals();
+    this._saveName();
     if (code) $("mpJoinCode").value = code;
     $("mpJoinModal").style.display = "flex";
     if (window.SoundFX) SoundFX.play("select");
   },
-  closeModals() { for (const id of ["mpEntryModal", "mpCreateModal", "mpJoinModal"]) { const el = $(id); if (el) el.style.display = "none"; } },
+  closeModals() { for (const id of ["mpCreateModal", "mpJoinModal"]) { const el = $(id); if (el) el.style.display = "none"; } },
   entryChanged() { $("mpPassWrap").style.display = $("mpSetEntry").value === "password" ? "" : "none"; },
   _saveName() { const p = this.prefs(); p.name = ($("mpMyName") ? $("mpMyName").value : "").trim(); const pc = $("mpSendPortraitChk"); if (pc) p.sendPortrait = !!pc.checked; const ps = $("mpPortraitStyleSel"); if (ps) p.portraitStyle = ps.value === "default" ? "default" : "silhouette"; MpPrefs.save(p); },
 
@@ -13752,6 +13764,7 @@ window.Mp = Mp;
 /* 招待リンク（#mpjoin=CODE）で開かれたら参加モーダルを出す */
 window.addEventListener("load", () => {
   const chk = $("mpChatSoundChk"); if (chk) chk.checked = !!MpPrefs.load().chatSound;
+  Mp.syncEntryFields();
   const m = (location.hash || "").match(/mpjoin=([A-Za-z0-9]+)/);
   if (m) Mp.openJoin(m[1].toUpperCase());
 });
@@ -14953,19 +14966,6 @@ try{ if("serviceWorker" in navigator){ window.addEventListener("load",function()
 .mpWishBtn{margin:2px}
 .mpWishBtn.sel{background:#a68d3f;color:#14110a;font-weight:bold}
 </style>
-
-<!-- マルチプレイ入口 -->
-<div id="mpEntryModal" style="display:none" class="epmodal"><div class="card">
-<h3 style="margin-top:0">マルチプレイ（オンライン協力）</h3>
-<p class="small">離れた友達と、各自の端末で一緒に遊ぶモードです。ホストの端末がゲームを進行し、参加者は自分のHOの行動だけを操作します。</p>
-<p>ユーザー名 <input id="mpMyName" size="18" placeholder="名前"> <span class="small">（ロビーやチャットで表示されます）</span></p>
-<p class="small"><label><input type="checkbox" id="mpSendPortraitChk"> 自分の立ち絵を送信する</label><br>
-送信しない場合の表示 <select id="mpPortraitStyleSel"><option value="silhouette">シルエット</option><option value="default">デフォルト立ち絵</option></select> <span class="small">（立ち絵を送らない人は、こちらで選んだ姿で表示されます）</span></p>
-<p><button type="button" onclick="Mp.openCreate()">部屋を作る（ホスト）</button>
-<button type="button" onclick="Mp.openJoin()">部屋に入る（参加者）</button></p>
-<p class="small" id="mpEntryErr" style="color:#e8b4b4"></p>
-<p><button class="sub" type="button" onclick="Mp.closeModals()">閉じる</button></p>
-</div></div>
 
 <!-- 部屋作成 -->
 <div id="mpCreateModal" style="display:none" class="epmodal"><div class="card">
