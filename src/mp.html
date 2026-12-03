@@ -1,0 +1,192 @@
+<!--MP-HTML-START-->
+<style>
+.mpdot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.mpdot.on{background:#7dd87d}.mpdot.wait{background:#e8cf7a}.mpdot.off{background:#e06666}.mpdot.npc{background:#9a9a9a}
+#mpChatPanel{position:fixed;right:10px;bottom:10px;width:320px;max-width:92vw;z-index:70;background:#1d1a14;border:2px solid #a68d3f;border-radius:10px;color:#f5eeda;display:none;flex-direction:column;box-shadow:0 4px 18px rgba(0,0,0,.5)}
+#mpChatLog{height:180px;overflow-y:auto;padding:8px;font-size:13px;line-height:1.5}
+#mpChatLog .sys{color:#bfae7f}#mpChatLog .me{color:#a8d8ff}
+.mpMember{border:1px solid #5a4d2a;border-radius:8px;padding:8px 10px;margin:6px 0;background:#26221a}
+.mpMember.ready{border-color:#7dd87d}
+.mpWishBtn{margin:2px}
+.mpWishBtn.sel{background:#a68d3f;color:#14110a;font-weight:bold}
+</style>
+
+<!-- マルチプレイ入口 -->
+<div id="mpEntryModal" style="display:none" class="epmodal"><div class="card">
+<h3 style="margin-top:0">マルチプレイ（オンライン協力）</h3>
+<p class="small">離れた友達と、各自の端末で一緒に遊ぶモードです。ホストの端末がゲームを進行し、参加者は自分のHOの行動だけを操作します。</p>
+<p>ユーザー名 <input id="mpMyName" size="18" placeholder="名前"> <span class="small">（ロビーやチャットで表示されます）</span></p>
+<p class="small"><label><input type="checkbox" id="mpSendPortraitChk"> 自分の立ち絵を送信する</label><br>
+送信しない場合の表示 <select id="mpPortraitStyleSel"><option value="silhouette">シルエット</option><option value="default">デフォルト立ち絵</option></select> <span class="small">（立ち絵を送らない人は、こちらで選んだ姿で表示されます）</span></p>
+<p><button type="button" onclick="Mp.openCreate()">部屋を作る（ホスト）</button>
+<button type="button" onclick="Mp.openJoin()">部屋に入る（参加者）</button></p>
+<p class="small" id="mpEntryErr" style="color:#e8b4b4"></p>
+<p><button class="sub" type="button" onclick="Mp.closeModals()">閉じる</button></p>
+</div></div>
+
+<!-- 部屋作成 -->
+<div id="mpCreateModal" style="display:none" class="epmodal"><div class="card">
+<h3 style="margin-top:0">部屋を作る</h3>
+<p>参加人数（ホスト含む） <select id="mpSetMax"><option value="2">2人</option><option value="3">3人</option><option value="4" selected>4人</option><option value="5">5人</option></select>
+部屋コードの桁数 <select id="mpSetCodeLen"><option value="4">4桁</option><option value="5">5桁</option><option value="6" selected>6桁</option></select></p>
+<p>入室方式 <select id="mpSetEntry" onchange="Mp.entryChanged()"><option value="free">自由参加</option><option value="approval">認証型（ホスト承認）</option><option value="password">パスワード式</option></select>
+<span id="mpPassWrap" style="display:none">パスワード（4桁の数字） <input id="mpSetPass" size="6" maxlength="4" inputmode="numeric" placeholder="1234"></span></p>
+<p>見学 <select id="mpSetSpec"><option value="none">見学不可</option><option value="watch">見学だけ</option><option value="chat">見学＋チャット可</option><option value="join">見学から参加も可</option></select> <span class="small">（見学者は進行を見守るだけで、操作はできません）</span></p>
+<p>相談などの決定方法 <select id="mpSetRule"><option value="vote">多数決</option><option value="host">ホスト承認</option></select> <span class="small">（開始前設定で切り替えられます）</span></p>
+<p>戦闘の入力制限時間 <select id="mpSetTime"><option value="60">1分</option><option value="90" selected>1分半</option><option value="120">2分</option></select></p>
+<p><label><input type="checkbox" id="mpSetHo5"> HO5モードを使う</label></p>
+<p class="small" id="mpCreateErr" style="color:#e8b4b4"></p>
+<p><button type="button" onclick="Mp.createRoom()">部屋を作成する</button> <button class="sub" type="button" onclick="Mp.openEntry()">戻る</button></p>
+</div></div>
+
+<!-- 部屋参加 -->
+<div id="mpJoinModal" style="display:none" class="epmodal"><div class="card">
+<h3 style="margin-top:0">部屋に入る</h3>
+<p>部屋コード <input id="mpJoinCode" size="10" placeholder="例：ABC234"> <span class="small">（招待リンクから開いた場合は入力済みです）</span></p>
+<p>パスワード（必要な部屋のみ） <input id="mpJoinPass" size="6" maxlength="4" inputmode="numeric" placeholder="4桁"></p>
+<p class="small"><label><input type="checkbox" id="mpJoinSpec"> 見学として入る（操作はできません。見学不可の部屋では入れません）</label></p>
+<p class="small" id="mpJoinErr" style="color:#e8b4b4"></p>
+<p><button type="button" id="mpJoinBtn" onclick="Mp.joinRoom()">参加する</button> <button class="sub" type="button" onclick="Mp.openEntry()">戻る</button></p>
+<p class="small" id="mpJoinWait" style="display:none">ホストの承認を待っています…</p>
+</div></div>
+
+<!-- ロビー -->
+<section id="mpLobby" class="hidden"><div class="card">
+<h2 style="margin-top:0">マルチプレイ・ロビー</h2>
+<p>部屋コード <b id="mpRoomCode" style="font-size:20px;letter-spacing:2px"></b>
+<button class="sub" type="button" onclick="Mp.copyInvite()">招待リンクをコピー</button>
+<span class="small" id="mpCopyMsg"></span></p>
+<p class="small" id="mpRoomInfo"></p>
+<div id="mpPendingWrap" style="display:none"><h3>参加リクエスト</h3><div id="mpPendingList"></div></div>
+<h3>メンバー</h3>
+<div id="mpMemberList"></div>
+<div id="mpWishWrap"><h3>希望HO</h3><p class="small">担当したいHOを選んでください。希望が被った場合はダイスバトル（1D100・出目が低い方が勝ち）で決まります。</p><div id="mpWishBtns"></div><p class="small" id="mpWishMsg"></p></div>
+<div id="mpExplorerWrap"><h3>探索者の用意</h3><p class="small">担当HOが決まったら、自分の端末で探索者を作成（または読み込み）して、ホストへ送信してください。送信が済むまで「準備完了」は押せません。</p><p><button type="button" id="mpExplorerBtn" onclick="Mp.openExplorer()">探索者を作成・読み込む</button> <span class="small" id="mpExplorerState">未送信</span></p></div>
+<p><button type="button" id="mpSpecJoinBtn" style="display:none" onclick="Mp.requestSpecJoin()">プレイヤーとして参加する（ホスト承認制）</button></p>
+<p><button type="button" id="mpReadyBtn" onclick="Mp.toggleReady()">準備完了にする</button>
+<button type="button" id="mpStartBtn" class="gold" onclick="Mp.startGame()" style="display:none">ゲーム開始</button>
+<button class="sub" type="button" id="mpLeaveBtn" onclick="Mp.askLeave()">退出する</button></p>
+<p class="small" id="mpLobbyMsg"></p>
+<p><button class="sub" type="button" onclick="Mp.toggleChat(true)">チャットを開く</button> <span class="small">準備中もチャットで連携できます</span></p>
+</div></section>
+
+<!-- ゲーム進行中（ゲスト待機） -->
+<section id="mpWait" class="hidden"><div class="card">
+<h2 style="margin-top:0">ゲーム進行中</h2>
+<p id="mpWaitMsg">ホストの進行に同期しています。</p>
+<p><button class="sub" type="button" onclick="Mp.toggleChat(true)">チャットを開く</button>
+<button class="sub" type="button" onclick="Mp.askLeave()">退出する</button></p>
+</div></section>
+
+<!-- チャット -->
+<button id="mpChatFab" type="button" style="display:none;position:fixed;right:10px;bottom:10px;z-index:69" onclick="Mp.toggleChat()">チャット<span id="mpChatBadge" style="display:none;color:#e06666"> ●</span></button>
+<div id="mpChatPanel">
+<div style="padding:8px 10px;border-bottom:1px solid #5a4d2a;display:flex;justify-content:space-between;align-items:center"><b>プレイヤーチャット</b><button class="sub" type="button" onclick="Mp.toggleChat(false)">閉じる</button></div>
+<div id="mpChatLog"></div>
+<div style="padding:8px;border-top:1px solid #5a4d2a">
+<input id="mpChatInput" size="24" placeholder="メッセージ" onkeydown="if(event.key==='Enter')Mp.sendChat()">
+<button type="button" onclick="Mp.sendChat()">送信</button>
+<p class="small" style="margin:6px 0 0"><label><input type="checkbox" id="mpChatSoundChk" onchange="Mp.setChatSound(this.checked)"> 通知音</label>
+<button class="sub" type="button" onclick="Mp.exportChat('txt')">TXTで保存</button>
+<button class="sub" type="button" onclick="Mp.exportChat('html')">HTMLで保存</button></p>
+<p class="small" style="margin:2px 0 0">チャットはこの端末に保存されません。残したい場合は書き出してください。</p>
+</div></div>
+<!-- 戦闘同期バー -->
+<div id="mpBattleBar" style="display:none;position:fixed;top:52px;left:50%;transform:translateX(-50%);z-index:65;background:#1d1a14;border:2px solid #a68d3f;border-radius:10px;color:#f5eeda;padding:8px 14px;max-width:94vw;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.5)">
+<div id="mpBattleStatus" style="font-size:14px"></div>
+<div id="mpBattleBtns" style="margin-top:6px">
+<button type="button" id="mpTimerPauseBtn" class="sub" style="display:none" onclick="MpBattle.togglePause()">タイマーを止める</button>
+<button type="button" id="mpNpcBtn" class="sub" style="display:none" onclick="MpBattle.hostNpcizeCurrent()">このキャラをNPCにする</button>
+<button type="button" id="mpReturnBtn" class="gold" style="display:none" onclick="MpBattle.requestReturn()">復帰する（自分の操作に戻る）</button>
+</div>
+<div id="mpPropWrap" style="margin-top:8px;border-top:1px solid #5a4d2a;padding-top:8px">
+<span class="small">全体指示の変更提案</span>
+<select id="mpPropGlobal"><option value="free">おまかせ（個別方針に従う）</option><option value="allout">全力で攻撃（SPスキルも使う）</option><option value="hponly">HPコストの攻撃のみ</option><option value="hpnormal">HPコストの攻撃と通常攻撃</option><option value="normal">通常攻撃のみ</option><option value="item">アイテムで支援</option></select>
+<button type="button" class="sub" onclick="MpBattle.proposeGlobal()">提案する</button>
+<div id="mpVotePanel" style="display:none;margin-top:6px"></div>
+</div>
+</div>
+
+<!-- ホスト用：NPC化の確認 -->
+<div id="mpNpcModal" style="display:none" class="epmodal"><div class="card">
+<h3 style="margin-top:0">入力がありません</h3>
+<p id="mpNpcModalText"></p>
+<p><button type="button" onclick="MpBattle.answerNpcPrompt(true)">はい（NPCにする）</button>
+<button type="button" class="sub" onclick="MpBattle.answerNpcPrompt(false)">いいえ（もう少し待つ）</button></p>
+</div></div>
+
+<!-- ホスト用：提案の承認（ホスト承認ルール時） -->
+<div id="mpApproveModal" style="display:none" class="epmodal"><div class="card">
+<h3 style="margin-top:0">変更の提案</h3>
+<p id="mpApproveText"></p>
+<p><button type="button" onclick="MpBattle.answerApprove(true)">承認する</button>
+<button type="button" class="sub" onclick="MpBattle.answerApprove(false)">却下する</button></p>
+</div></div>
+<!-- 進行パネル（物語・作戦タイム用） -->
+<div id="mpFlowPanel" style="display:none;position:fixed;left:10px;bottom:10px;z-index:65;background:#1d1a14;border:2px solid #a68d3f;border-radius:10px;color:#f5eeda;padding:8px 12px;max-width:92vw;box-shadow:0 4px 18px rgba(0,0,0,.5)">
+<div class="small" id="mpFlowInfo"></div>
+<div style="margin-top:4px">
+<button type="button" class="sub" id="mpSaveBtn" style="display:none" onclick="MpFlow.openSaveModal()">セーブ</button>
+<button type="button" class="sub" id="mpLeadBtn" style="display:none" onclick="MpFlow.cycleLead()">回復担当を指名</button>
+<button type="button" class="sub" id="mpHandoverBtn" style="display:none" onclick="MpFlow.requestHandover()">ホスト交代を頼む</button>
+<span class="small" id="mpLeadInfo"></span>
+</div>
+<div id="mpKickRow" style="margin-top:4px;display:none">
+<select id="mpKickSel"></select>
+<button type="button" class="sub" onclick="Mp.kickSelected()">通報して退出させる</button>
+</div>
+<div id="mpGamePending" style="margin-top:4px;display:none"></div>
+<div id="mpSpecRow" style="margin-top:4px;display:none">
+<button type="button" class="sub" onclick="Mp.requestSpecJoin()">プレイヤーとして参加する（ホスト承認制）</button>
+</div>
+</div>
+
+<!-- 探索者作成バー（ロビーから設定画面を開いている間だけ表示） -->
+<div id="mpExplorerBar" style="display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:12px;z-index:80;background:#1d1a14;border:2px solid #a68d3f;border-radius:10px;color:#f5eeda;padding:10px 16px;max-width:94vw;text-align:center;box-shadow:0 4px 18px rgba(0,0,0,.55)">
+<div class="small" id="mpExplorerBarText">マルチプレイ：あなたの担当HOの探索者を用意してください（作成・シート読み込み・プリセットが使えます）。</div>
+<div style="margin-top:6px"><button type="button" class="gold" onclick="Mp.submitExplorerFromForm()">この探索者をホストに送信する</button>
+<button type="button" class="sub" onclick="Mp.closeExplorer()">ロビーに戻る</button></div>
+</div>
+
+<!-- 部屋突入の準備確認 -->
+<div id="mpReadyModal" style="display:none" class="epmodal"><div class="card">
+<h3 style="margin-top:0">突入の準備確認</h3>
+<p id="mpReadyText"></p>
+<div id="mpReadyList"></div>
+<p><button type="button" id="mpReadyOkBtn" onclick="MpFlow.answerReady(true)">準備完了</button>
+<button type="button" class="sub" id="mpReadyNgBtn" onclick="MpFlow.answerReady(false)">まだ</button>
+<button type="button" class="gold" id="mpEnterBtn" style="display:none" onclick="MpFlow.enterRoom()">突入する</button>
+<button type="button" class="sub" id="mpReadyCancelBtn" style="display:none" onclick="MpFlow.cancelReady()">やめる</button></p>
+</div></div>
+
+<!-- セーブ管理 -->
+<div id="mpSaveModal" style="display:none" class="epmodal"><div class="card" style="max-width:560px">
+<h3 style="margin-top:0">マルチプレイ・セーブ</h3>
+<div id="mpSaveList"></div>
+<p class="small">メモが名前代わりになります。各セーブには進行度と参加メンバー（名前とHO）が記録されます。</p>
+<p><button type="button" class="sub" onclick="MpFlow.purgeFinished()">終了したセーブをまとめて消す</button>
+<button type="button" class="sub" onclick="MpFlow.closeSaveModal()">閉じる</button></p>
+</div></div>
+
+<!-- セーブ配布の受け取り -->
+<div id="mpSaveOfferModal" style="display:none" class="epmodal"><div class="card">
+<h3 style="margin-top:0">セーブデータが届きました</h3>
+<p id="mpSaveOfferText"></p>
+<p><button type="button" onclick="MpFlow.answerSaveOffer(true)">受け取る</button>
+<button type="button" class="sub" onclick="MpFlow.answerSaveOffer(false)">受け取らない</button></p>
+<p class="small">受け取り方法は事前に選べます：<select id="mpSaveRecvSel" onchange="MpFlow.setSaveRecv(this.value)"><option value="ask">毎回確認</option><option value="auto">自動で受け取る</option><option value="never">受け取らない</option></select></p>
+</div></div>
+
+<!-- ホスト交代の承諾 -->
+<div id="mpHandoverModal" style="display:none" class="epmodal"><div class="card">
+<h3 style="margin-top:0">ホスト交代のお願い</h3>
+<p id="mpHandoverText"></p>
+<p><button type="button" onclick="MpFlow.answerHandover(true)">承諾する（新しいホストになる）</button>
+<button type="button" class="sub" onclick="MpFlow.answerHandover(false)">拒否する</button></p>
+</div></div>
+<!-- 切断通知（通報・退出された本人のみ） -->
+<div id="mpKickedModal" style="display:none" class="epmodal"><div class="card" style="text-align:center">
+<p style="font-size:16px;margin:10px 0 16px">切断されました</p>
+<p><button type="button" class="sub" onclick="Mp.kickedBack()">タイトルへ戻る</button></p>
+</div></div>
+<!--MP-HTML-END-->

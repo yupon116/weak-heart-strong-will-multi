@@ -1,0 +1,12 @@
+const fs=require("fs"); const {JSDOM}=require("/home/hatch/workspace/weak-heart-game-full/parity_test/node_modules/jsdom");
+const html=fs.readFileSync("/home/hatch/workspace/weak-heart-multi/index.html","utf8");
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+(async()=>{ const dom=new JSDOM(html,{runScripts:"dangerously",url:"http://localhost/",beforeParse(w){try{w.localStorage.setItem("whGateUnlocked","1")}catch(e){}}});
+ const w=dom.window,d=w.document; await wait(120);
+ let ok=0,ng=0; const chk=(n,c)=>{c?ok++:ng++;console.log((c?"OK ":"NG ")+n)};
+ chk("タイトルが表示される", !d.getElementById("titleCard").classList.contains("hidden"));
+ d.getElementById("newGameBtn").click(); await wait(60);
+ chk("はじめからでセットアップ画面に進む", !d.getElementById("setup").classList.contains("hidden"));
+ chk("HOグリッドが描画される", d.querySelectorAll("#hoGrid .party").length>=4);
+ console.log(`SP-SMOKE ok=${ok} ng=${ng}`); process.exit(ng?1:0);
+})().catch(e=>{console.error("ERR",e);process.exit(2)});
