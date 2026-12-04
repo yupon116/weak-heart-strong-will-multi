@@ -187,7 +187,7 @@ img.trailer{width:100%;border-radius:8px;display:block}
 <p class="small">弱き心、強き意志 ― マルチプレイ版（オンライン協力）</p>
 <div style="max-width:540px;margin:0 auto">
 <p class="small">離れた友達と、各自の端末で一緒に遊ぶモードです。<br>ホストの端末がゲームを進行し、参加者は自分のHOの行動だけを操作します。</p>
-<p>ユーザー名 <input id="mpMyName" size="18" placeholder="名前"> <span class="small">（ロビーやチャットで表示されます）</span></p>
+<p>ユーザー名 <input id="mpMyName" size="18" placeholder="名前"><br><span class="small">（ロビーやチャットで表示されます）</span></p>
 <p><button type="button" style="font-size:17px;padding:13px 22px" onclick="Mp.openCreate()">部屋を作る（ホスト）</button></p>
 <p class="small">部屋を作って、表示される部屋コードを友達に伝えます。<br>ゲームの進行・セーブ・BGMは、ホストの端末で管理されます。</p>
 <p><button type="button" class="gold" style="font-size:17px;padding:13px 22px" onclick="Mp.openJoin()">部屋に入る（参加者）</button></p>
@@ -3229,11 +3229,15 @@ const SoundFX = (() => {
     if (vb) {
       vb.value = Math.round(settings.bgmVol * 100);
       vb.style.setProperty("--p", Math.round(settings.bgmVol * 100) + "%");
+      vb.disabled = !settings.bgmOn;
+      vb.style.opacity = settings.bgmOn ? "" : "0.45";
     }
     const vsr = document.getElementById("volSeRange");
     if (vsr) {
       vsr.value = Math.round(settings.vol * 100);
       vsr.style.setProperty("--p", Math.round(settings.vol * 100) + "%");
+      vsr.disabled = !settings.on;
+      vsr.style.opacity = settings.on ? "" : "0.45";
     }
     const bm = document.getElementById("volBgmMute");
     if (bm) bm.checked = !settings.bgmOn;
@@ -3246,6 +3250,8 @@ const SoundFX = (() => {
       if (rng) {
         rng.value = Math.round(settings.vol * 100);
         rng.style.setProperty("--p", Math.round(settings.vol * 100) + "%");
+        rng.disabled = !settings.on;
+        rng.style.opacity = settings.on ? "" : "0.45";
       }
     }
   }
@@ -3275,20 +3281,22 @@ const SoundFX = (() => {
   }
   function wireUI() {
     syncUI();
+    // スマホ等で change/input のどちらかが取りこぼされても反映されるよう、配線を冗長化する。
+    // チェックボックスは「その時点の checked」から決めるので、click と change の両方が発火しても二重反転しない。
     const vb = document.getElementById("volBgmRange");
-    if (vb) vb.addEventListener("input", () => setBgmVol(vb.value / 100));
+    if (vb) { vb.addEventListener("input", () => setBgmVol(vb.value / 100)); vb.addEventListener("change", () => setBgmVol(vb.value / 100)); }
     const vsr = document.getElementById("volSeRange");
-    if (vsr) vsr.addEventListener("input", () => setVol(vsr.value / 100));
+    if (vsr) { vsr.addEventListener("input", () => setVol(vsr.value / 100)); vsr.addEventListener("change", () => setVol(vsr.value / 100)); }
     const bm = document.getElementById("volBgmMute");
-    if (bm) bm.addEventListener("change", () => setBgmOn(!bm.checked));
+    if (bm) { bm.addEventListener("change", () => setBgmOn(!bm.checked)); bm.addEventListener("click", () => setBgmOn(!bm.checked)); }
     const sm = document.getElementById("volSeMute");
-    if (sm) sm.addEventListener("change", () => setOn(!sm.checked));
+    if (sm) { sm.addEventListener("change", () => setOn(!sm.checked)); sm.addEventListener("click", () => setOn(!sm.checked)); }
     for (const suf of ["", "2"]) {
       const chk = document.getElementById("seOnChk" + suf),
         rng = document.getElementById("seVol" + suf),
         btn = document.getElementById("seTestBtn" + suf);
-      if (chk) chk.addEventListener("change", () => setOn(chk.checked));
-      if (rng) rng.addEventListener("input", () => setVol(rng.value / 100));
+      if (chk) { chk.addEventListener("change", () => setOn(chk.checked)); chk.addEventListener("click", () => setOn(chk.checked)); }
+      if (rng) { rng.addEventListener("input", () => setVol(rng.value / 100)); rng.addEventListener("change", () => setVol(rng.value / 100)); }
       if (btn)
         btn.addEventListener("click", () => {
           resume();
@@ -3439,7 +3447,7 @@ const Bgm = (() => {
   // ---- 再生 ----
   let audio = null, cur = null, curSrc = null, fade = 1, fadeTimer = null, playSeq = 0;
   function baseVol() { return window.SoundFX ? (SoundFX.bgmOn ? Math.min(1, Math.max(0, SoundFX.bgmVol)) : 0) : 0.5; }
-  function applyVol() { if (audio) { try { audio.volume = baseVol() * fade; } catch (e) {} } if (previewAudio) { try { previewAudio.volume = baseVol(); } catch (e) {} } }
+  function applyVol() { const muted = !(window.SoundFX && SoundFX.bgmOn); if (audio) { try { audio.volume = baseVol() * fade; audio.muted = muted; } catch (e) {} } if (previewAudio) { try { previewAudio.volume = baseVol(); previewAudio.muted = muted; } catch (e) {} } if (window.MpBattle && MpBattle._syncGuestBgmVol) { try { MpBattle._syncGuestBgmVol(); } catch (e) {} } }
   function ramp(to, done) {
     if (fadeTimer) clearInterval(fadeTimer);
     const step = to > fade ? 0.06 : -0.06;
@@ -3482,7 +3490,7 @@ const Bgm = (() => {
     stopPreview();
     const src = await resolveSrc(id);
     if (!src) return;
-    try { previewAudio = new Audio(src); previewAudio.volume = baseVol(); const p = previewAudio.play(); if (p && typeof p.catch === "function") p.catch(() => {}); previewId = id; } catch (e) {}
+    try { previewAudio = new Audio(src); previewAudio.volume = baseVol(); previewAudio.muted = !(window.SoundFX && SoundFX.bgmOn); const p = previewAudio.play(); if (p && typeof p.catch === "function") p.catch(() => {}); previewId = id; } catch (e) {}
     renderSettings();
   }
   // ---- BGM設定画面 ----
@@ -8490,6 +8498,8 @@ $("chatInput").addEventListener("keydown", (e) => {
    ============================================================ */
 
 function showBetween(kind, extra) {
+  // 作戦タイム表示中の再描画（回復操作など）では、ページのスクロール位置を維持する（初回回復でログ欄が現れる等のレイアウト変化で画面がずれるのを防ぐ）
+  const _svY = kind === "next" && $("between") && !$("between").classList.contains("hidden") && typeof window !== "undefined" ? window.scrollY : null;
   if (window.Bgm) Bgm.play(kind === "next" ? "recovery" : "result");
   if (kind === "next" && extra) S.betweenExtra = extra; // 戦闘結果のextra（仲間たちの覚醒戦・ドロップ等）は、その作戦タイムの間は再描画（回復操作・マップ往復など）でも消えないように保持する（Phase 27）
   {
@@ -8538,7 +8548,7 @@ function showBetween(kind, extra) {
         return `<div class="party">${Portraits.thumbHtml(c)}<b>${c.name}</b> HO${c.ho}／${c.persona}<br><span ${danger ? `class="hpwarn" style="color:#ff4040;font-weight:800"` : low ? `class="hpwarn" style="color:#e67e22;font-weight:bold"` : ""}>HP ${c.hp}/${c.hpMax}${danger ? "（危険）" : low ? "（要注意）" : ""}</span>${bar(c.hp, c.hpMax, danger ? "hp-danger" : "", danger ? "#ff2d2d" : low ? "#e67e22" : "")} SP ${c.sp}/${c.spMax}${bar(c.sp, c.spMax, "sp")}${oracleUser(c) ? ` オラクル ${gaugeOf(c)}/10${bar(gaugeOf(c), 10, "oracle")}` : ""}${c.dead ? " <b>死亡</b>" : ""}${passiveSlotsHtml(c, true)}</div>`;
       })
       .join("")}</div>
-${S.recLog && S.recLog.length ? `<div class="log" id="recLogView" style="height:154px;resize:none">${S.recLog.map((t) => `<div>${t}</div>`).join("")}</div>` : ""}
+${kind === "next" || (S.recLog && S.recLog.length) ? `<div class="log" id="recLogView" style="height:154px;resize:none">${(S.recLog || []).map((t) => `<div>${t}</div>`).join("")}</div>` : ""}
 <p class="small">所持品：傷薬×${S.inv.potion}／ソウルドロップ×${S.inv.soul}／応急キット×${S.inv.kit}（回復 残り${S.kitLeft}回）／緊急傷薬×${S.inv.emergency}</p>`;
   if (kind === "next" && passivesOn()) $("betweenParty").innerHTML += passiveShopHtml();
   {
@@ -8674,6 +8684,7 @@ ${rows}</div>
       ? `<br><button style="font-size:16px" disabled>部屋選択（マップ）へ</button> <button class="gold" onclick="askSaveGame()">セーブする</button> <span class="small" style="color:#e8b4b4">NPCの購入確認が終わるまで部屋選択はできません</span>`
       : `<br><button style="font-size:16px" onclick="showMap()">部屋選択（マップ）へ</button> <button class="gold" onclick="askSaveGame()">セーブする</button>`);
   btns.innerHTML += `<br><span class="small">セーブは作戦タイム中のみ可能です。セーブするとタイトル画面に戻ります（注意事項の確認ウィンドウが出ます）</span>`;
+  if (_svY != null) { try { window.scrollTo(0, _svY); } catch (e) {} }
 }
 
 function effPolSet(c) {
@@ -9130,6 +9141,8 @@ window.passiveShopChatSend = () => {
 };
 
 function passiveShopHtml() {
+  // マルチプレイ中は、HOごとの購入ボタンを持つマルチ版の一覧を使う（SECTION 19D）
+  if (window.Mp && (Mp.role === "host" || Mp.role === "guest") && Mp.phase === "game" && typeof window.mpPassiveShopHtml === "function") return window.mpPassiveShopHtml();
   const c = S.party.find((x) => x.isPlayer);
   if (!c) return "";
   const refundNote =
@@ -11128,16 +11141,18 @@ function battleWon() {
   }
   let extra = "";
   const loot = [];
-  if (b.solo && !b.endc) {
+  if (b.solo && !b.endc && !(window.MpFlow && MpFlow._awkHo)) {
+    // マルチで個別の覚醒戦闘（MpFlow._awkHo）を実施している間は、裏側の精算・支給品の配布を丸ごと止める（本来のチュートリアル戦の勝利時にまとめて行う）
     const sums = [];
     const nonMembers = S.party.filter((c) => !battleMembers().includes(c));
     for (const c of nonMembers) {
       if (c.ho === 5) continue;
+      if (window.MpFlow && MpFlow.hoHasRealAwakening && MpFlow.hoHasRealAwakening(c.ho)) continue; // 担当者がいるHOは、本人の覚醒戦闘が別に発生するので二重に精算しない
       const r = simSoloBattle(c);
       sums.push(r.text);
       if (c.ho === 3 && window.ho5On()) {
         const h5 = S.party.find((x) => x.ho === 5);
-        if (h5 && nonMembers.includes(h5)) sums.push(simHo5Support(h5, r.rounds));
+        if (h5 && nonMembers.includes(h5) && !(window.MpFlow && MpFlow.hoHasRealAwakening && (MpFlow.hoHasRealAwakening(3) || MpFlow.hoHasRealAwakening(5)))) sums.push(simHo5Support(h5, r.rounds));
       }
     } // HO5モードでプレイヤーがHO3・HO5以外（単独チュートリアル）の時、HO3の覚醒戦にはHO5が同行しているため、HO5のアナライズと祈りもラウンド数ぶん精算する（Phase 19）
     extra = "【仲間たちの覚醒戦（単独）】" + sums.join("／") + "。全員、消耗した状態で合流します。";
@@ -12778,7 +12793,7 @@ function applyDebug(lv) {
    - トランスポートは抽象化（PeerJS Cloud / ローカルループバック差し替え可）。
    - シングルプレイ側の既存コードには触れない（入口ボタンと本節の追加のみ）。
    ============================================================ */
-const MP_VERSION = "mp-1.1.0";
+const MP_VERSION = "mp-1.2.0";
 const MP_SPEC_MAX = 10; // 見学者の上限（荒らし・負荷対策／2026-12-04ユーザー指定）
 window.MP_VERSION = MP_VERSION;
 const MP_PEER_PREFIX = "whmp1-";
@@ -12928,12 +12943,26 @@ const Mp = {
   _portraits: {}, _portraitSent: "", _kicked: false,
   spectator: false, _explorers: {}, _explorerOpen: false, _preCreate: false,
   banList: [], gameSettings: null, _joinCooldownUntil: 0, _myExplorerName: "",
-  _setupLockHandler: null,
+  _setupLockHandler: null, hoLocked: false, _localConfirmCb: null,
   prefs() { return MpPrefs.load(); },
   myName() { return (this.prefs().name || "").trim() || "名無し"; },
   me() { return this.members.find((m) => m.id === this.myId) || null; },
   displayName(m) { return m ? m.name + (m.ho ? `（HO${m.ho}）` : "") : ""; },
   hoCount() { return this.settings && this.settings.ho5 ? 5 : 4; },
+  memberOfHo(ho) { return this.members.find((x) => x.ho === ho && x.state === "on" && !x.spectator) || this.members.find((x) => x.ho === ho && !x.spectator) || null; },
+  // ネイティブ confirm() の置き換え：同じ見た目のゲーム内ウィンドウで本人が答える（他画面をブロックしない）
+  localConfirm(text, onOk) {
+    const t = $("mpLocalConfirmText"); if (t) t.textContent = text;
+    const m = $("mpLocalConfirmModal"); if (m) m.style.display = "flex";
+    this._localConfirmCb = typeof onOk === "function" ? onOk : null;
+    if (window.SoundFX) SoundFX.play("select");
+  },
+  answerLocalConfirm(ok) {
+    const m = $("mpLocalConfirmModal"); if (m) m.style.display = "none";
+    const cb = this._localConfirmCb; this._localConfirmCb = null;
+    if (window.SoundFX) SoundFX.play(ok ? "confirm" : "cancel");
+    if (ok && cb) { try { const r = cb(); if (r && typeof r.catch === "function") r.catch(() => {}); } catch (e) {} }
+  },
 
   /* ===== 入口・モーダル ===== */
   syncEntryFields() {
@@ -12957,6 +12986,7 @@ const Mp = {
     const mx = $("mpSetMax"); if (mx && !ho5 && mx.value === "5") mx.value = "4";
     const cm = $("mpSetCodeMode");
     const cw = $("mpCodeCustomWrap"); if (cw && cm) cw.style.display = cm.value === "custom" ? "" : "none";
+    const lw = $("mpCodeLenWrap"); if (lw && cm) lw.style.display = cm.value === "custom" ? "none" : "";
   },
   openBgmFromCreate() {
     if (typeof window.openBgmSettings === "function") { if (window.SoundFX) SoundFX.play("select"); window.openBgmSettings(); }
@@ -13043,9 +13073,11 @@ const Mp = {
       if (!/^[A-Z0-9]{4,6}$/.test(customCode)) { err.textContent = "部屋コードは4〜6文字の英数字で入力してください（3文字以下や英数字以外は使えません）。"; return; }
     }
     if (ho5 && !this._ho5Confirmed) {
-      if (!confirm("HO5モードでは特殊スキルは使用できません。このまま部屋を作成しますか？")) return;
-      this._ho5Confirmed = true;
-      try { return await this.createRoom(); } finally { this._ho5Confirmed = false; }
+      this.localConfirm("HO5モードでは特殊スキルは使用できません。このまま部屋を作成しますか？", async () => {
+        this._ho5Confirmed = true;
+        try { await this.createRoom(); } finally { this._ho5Confirmed = false; }
+      });
+      return;
     }
     this.settings = {
       maxPlayers,
@@ -13111,8 +13143,11 @@ const Mp = {
       `<p style="margin:4px 0"><label><input type="checkbox" id="mpCfgSpecial" ${gs.special ? "checked" : ""}${dis} onchange="Mp.lobbySettingChanged()"> 特殊スキルを実装する</label></p>` +
       `<p style="margin:4px 0"><label><input type="checkbox" id="mpCfgPassive" ${gs.passive ? "checked" : ""}${dis} onchange="Mp.lobbySettingChanged()"> パッシブスキルを実装する</label></p>` +
       `<p style="margin:4px 0"><label><input type="checkbox" id="mpCfgFun" ${gs.fun ? "checked" : ""}${dis || funLocked ? " disabled" : ""} onchange="Mp.lobbySettingChanged()"> お遊びスキルを実装する</label>${funLocked ? " <span class=\"small\">（未解放）</span>" : ""}</p>` +
-      `<p style="margin:4px 0">買い替え・破棄時の扱い <select id="mpCfgRefund"${dis} onchange="Mp.lobbySettingChanged()"><option value="discard" ${gs.refund === "discard" ? "selected" : ""}>破棄のみ（払い戻しなし）</option><option value="half" ${gs.refund === "half" ? "selected" : ""}>EPを半分払い戻し</option></select></p>` +
-      `<p style="margin:4px 0">NPC購入方針の設定単位 <select id="mpCfgNpcMode"${dis} onchange="Mp.lobbySettingChanged()"><option value="common" ${gs.npcMode === "common" ? "selected" : ""}>NPC全員共通</option><option value="each" ${gs.npcMode === "each" ? "selected" : ""}>NPC個別</option></select></p>` +
+      // 買い替え・NPC購入方針はパッシブスキル実装時のみ意味があるので、その時だけ出す
+      (gs.passive ?
+        `<p style="margin:4px 0">買い替え・破棄時の扱い <select id="mpCfgRefund"${dis} onchange="Mp.lobbySettingChanged()"><option value="discard" ${gs.refund === "discard" ? "selected" : ""}>破棄のみ（払い戻しなし）</option><option value="half" ${gs.refund === "half" ? "selected" : ""}>EPを半分払い戻し</option></select></p>` +
+        `<p style="margin:4px 0">NPC購入方針の設定単位 <select id="mpCfgNpcMode"${dis} onchange="Mp.lobbySettingChanged()"><option value="common" ${gs.npcMode === "common" ? "selected" : ""}>NPC全員共通</option><option value="each" ${gs.npcMode === "each" ? "selected" : ""}>NPC個別</option></select></p>`
+        : "") +
       (this.role === "host" ? "" : `<p class="small">ホストが設定しています。</p>`);
   },
   lobbySettingChanged() {
@@ -13193,6 +13228,7 @@ const Mp = {
     return {
       t: "state", phase: this.phase,
       settings: { maxPlayers: this.settings.maxPlayers, entry: this.settings.entry, rule: this.settings.rule, timeLimit: this.settings.timeLimit, ho5: this.settings.ho5, spec: this.settings.spec || "none", specChat: this.settings.specChat || "hostonly" },
+      hoLocked: !!this.hoLocked,
       gameSettings: this.gameSettings || null,
       lead: window.MpFlow ? MpFlow.leadId : "host",
       members: this.members.map((m) => ({ id: m.id, name: m.name, ho: m.ho, wish: m.wish == null ? null : m.wish, ready: m.ready, state: m.state, isHost: !!m.isHost, portraitOn: !!m.portraitOn, portraitStyle: m.portraitStyle || "silhouette", npcTakeover: !!m.npcTakeover, mpNpcOk: !!m.mpNpcOk, kicked: !!m.kicked, midJoin: !!m.midJoin, spectator: !!m.spectator, explorerSent: !!m.explorerSent })),
@@ -13225,6 +13261,7 @@ const Mp = {
     if (!m) return;
     if (msg.t === "wish") { if (!m.spectator) this._hostWish(m, msg.ho | 0); }
     else if (msg.t === "diceBattleRun") { if (!m.spectator) this._hostRunDiceBattle(false); }
+    else if (msg.t === "hoConfirm") { if (!m.spectator) this._hostConfirmHo(); }
     else if (msg.t === "ready") { if (m.spectator || !m.explorerSent) return; m.ready = !!msg.ready; if (window.SoundFX) SoundFX.play("select"); this._hostPushState(); }
     else if (msg.t === "chat") {
       // 見学者は、見学形態が「チャット可」以上のときだけ書き込める
@@ -13406,40 +13443,39 @@ const Mp = {
     else this._hostAccept(p.conn, p.name);
   },
   _hostWish(m, ho) {
+    if (this.phase !== "lobby" || this.hoLocked) return;
     if (ho < -1 || ho > this.hoCount()) return;
-    // 希望を記録する（0=未定／-1=ランダム希望）。希望を変えると前の担当はいったん外れる。被らなければその場で仮決定する
-    m.ho = 0;
-    m.wish = ho;
+    if (m.ho > 0) return; // 決定済みの人は希望を変えられない（変更はリセット＝全員同意から）
     if (ho > 0) {
+      // ダイスバトル等で決定済みのHOは、他の人が希望として押せない
       const holder = this.members.find((x) => x.id !== m.id && x.state === "on" && !x.spectator && x.ho === ho);
-      const rival = this.members.find((x) => x.id !== m.id && x.state === "on" && !x.spectator && x.wish === ho);
-      if (!holder && !rival) m.ho = ho;
+      if (holder) return;
     }
+    // 希望の記録だけを行う（決定は「ダイスバトルで決定する」を全員が希望を選んでから押した時点で行う）
+    m.wish = ho;
     this._hostPushState();
-    this._maybeAutoDice();
   },
-  // 全員が希望を出し終えたら自動で決定する
-  _maybeAutoDice() {
-    if (this.phase !== "lobby") return;
-    const act = this.members.filter((x) => x.state === "on" && !x.spectator);
-    if (act.length && act.every((x) => x.wish != null)) this._hostRunDiceBattle(true);
-  },
-  // ダイスバトル実行（ボタン or 全員提出で自動）。未提出の人はランダムで残りのHOに決まる
+  // ダイスバトル実行（ボタン）。まだ決まっていない全員が希望を選んでからでないと実行できない
   runDiceBattle(auto) {
-    if (this.role === "host") this._hostRunDiceBattle(!!auto);
+    if (this.role === "host") this._hostRunDiceBattle(false);
     else if (this.role === "guest" && !auto && this.guestConn) this.guestConn.send({ t: "diceBattleRun" });
   },
   _hostRunDiceBattle(auto) {
-    if (this.phase !== "lobby") return;
+    if (this.phase !== "lobby" || this.hoLocked) return;
     const act = this.members.filter((x) => x.state === "on" && !x.spectator);
     if (!act.length) return;
+    const runners = act.filter((x) => !x.ho);
+    if (!runners.length) return;
+    if (runners.some((x) => x.wish == null)) {
+      this._sysChat("まだ希望を選んでいない人がいるため、ダイスバトルは実行できませんでした。全員が希望を選んでから押してください。");
+      if (window.SoundFX) SoundFX.play("cancel");
+      return;
+    }
     const H = this.hoCount();
     const battles = [], randoms = [], lostIds = new Set();
-    // 被ったHOはダイスバトル（1D100・低い方が勝ち、同点は振り直し）。現在の担当者も防衛側として参加する
+    // 被ったHOはダイスバトル（1D100・低い方が勝ち、同点は振り直し）
     for (let h = 1; h <= H; h++) {
-      const claimants = act.filter((x) => x.wish === h);
-      const holder = act.find((x) => x.ho === h && x.wish !== h);
-      const group = holder ? claimants.concat([holder]) : claimants;
+      const group = runners.filter((x) => x.wish === h);
       if (group.length < 2) continue;
       let pool = group.slice(), winner = null; const allRolls = [];
       while (!winner) {
@@ -13449,31 +13485,54 @@ const Mp = {
         const tied = rolls.filter((r) => r.roll === min);
         if (tied.length === 1) winner = tied[0].m; else pool = tied.map((r) => r.m);
       }
-      for (const x of group) { if (x !== winner) { if (x.ho === h) x.ho = 0; x.wish = null; lostIds.add(x.id); } }
+      for (const x of group) { if (x !== winner) { x.wish = null; lostIds.add(x.id); } }
       winner.ho = h; winner.wish = null;
       battles.push({ ho: h, rolls: allRolls, winner: winner.name });
       this._diceLog.push(`HO${h}のダイスバトル：${allRolls.map((r) => r.name + " " + r.roll).join(" ／ ")} → ${winner.name} さんがHO${h}に決定。`);
     }
     // 被らなかった希望を確定
-    for (const x of act) if (x.wish > 0) { x.ho = x.wish; x.wish = null; }
-    // ランダム割り当て（ランダム希望・未定・未提出の人）
+    for (const x of runners) if (x.wish > 0) { x.ho = x.wish; x.wish = null; }
+    // ランダム希望・未定の人は、空いているHOからランダムで決める（結果は結果画面に出す）。ダイスバトルの敗者は対象にしない
     const free = [];
     for (let h = 1; h <= H; h++) if (!act.some((x) => x.ho === h)) free.push(h);
-    for (const x of act) {
-      if (x.ho !== 0 || lostIds.has(x.id)) continue; // ダイスバトルの敗者は未定に戻り、ランダム割り当ての対象にしない
+    for (const x of runners) {
+      if (x.ho !== 0 || lostIds.has(x.id)) continue;
       if (!free.length) break;
       const h = free.splice(Math.floor(Math.random() * free.length), 1)[0];
-      x.ho = h; randoms.push({ name: x.name, ho: h });
+      x.ho = h; x.wish = null; randoms.push({ name: x.name, ho: h });
     }
-    for (const x of act) x.wish = null;
-    if (battles.length || randoms.length) {
-      if (window.SoundFX) SoundFX.play("diceBattle");
-      const payload = { t: "diceResult", battles, randoms, assign: act.map((x) => ({ name: x.name, ho: x.ho })) };
-      this._hostBroadcast(payload);
-      this.showDiceResult(payload);
-      for (const b of battles) this._sysChat(`HO${b.ho}のダイスバトル結果：${b.winner} さんがHO${b.ho}に決定しました。`);
-      for (const r of randoms) this._sysChat(`${r.name} さんはランダムでHO${r.ho}に決定しました。`);
-    }
+    if (window.SoundFX) SoundFX.play("diceBattle");
+    const payload = { t: "diceResult", battles, randoms, assign: act.map((x) => ({ name: x.name, ho: x.ho })) };
+    this._hostBroadcast(payload);
+    this.showDiceResult(payload);
+    for (const b of battles) this._sysChat(`HO${b.ho}のダイスバトル結果：${b.winner} さんがHO${b.ho}に決定しました。`);
+    for (const r of randoms) this._sysChat(`${r.name} さんはランダムでHO${r.ho}に決定しました。`);
+    this._hostPushState();
+  },
+  // 全員のHOが決まったら固定する（取り消しはリセット＝全員同意）
+  confirmHo() {
+    if (window.SoundFX) SoundFX.play("select");
+    if (this.role === "host") this._hostConfirmHo();
+    else if (this.guestConn) this.guestConn.send({ t: "hoConfirm" });
+  },
+  _hostConfirmHo() {
+    if (this.phase !== "lobby" || this.hoLocked) return;
+    const act = this.members.filter((x) => x.state === "on" && !x.spectator);
+    if (!act.length || act.some((x) => !x.ho)) return;
+    this.hoLocked = true;
+    this._sysChat("HOが確定しました。変更する場合は「HOをリセットする」（全員の同意）から行ってください。");
+    if (window.SoundFX) SoundFX.play("confirm");
+    this._hostPushState();
+  },
+  requestHoReset() {
+    if (window.SoundFX) SoundFX.play("select");
+    if (window.MpFlow) MpFlow.requestConsent("hoReset");
+  },
+  hostResetHo() {
+    if (this.role !== "host") return;
+    for (const m of this.members) { m.ho = 0; m.wish = null; m.ready = false; }
+    this.hoLocked = false;
+    this._sysChat("HOの決定・希望をリセットしました。");
     this._hostPushState();
   },
   showDiceResult(msg) {
@@ -13515,7 +13574,6 @@ const Mp = {
     this._sysChat(m.kicked ? m.name + " さんが切断されました。" : m.name + " さんが退出しました。");
     if (window.SoundFX) SoundFX.play("cancel");
     this._hostPushState();
-    this._maybeAutoDice();
   },
 
   /* ===== 通報・退出（ホスト） ===== */
@@ -13523,7 +13581,12 @@ const Mp = {
     if (this.role !== "host") return;
     const m = this.members.find((x) => x.id === id);
     if (!m || m.isHost || m.state !== "on") return;
-    if (!confirm(`「${this.displayName(m) || m.name}」を通報して退出させますか？`)) return;
+    this.localConfirm(`「${this.displayName(m) || m.name}」を通報して退出させますか？`, () => this._kickMemberNow(id));
+  },
+  _kickMemberNow(id) {
+    if (this.role !== "host") return;
+    const m = this.members.find((x) => x.id === id);
+    if (!m || m.isHost || m.state !== "on") return;
     if (window.SoundFX) SoundFX.play("cancel");
     // バンリストに記録し、同じ部屋への再入室を拒否する（部屋が存続する間のみ有効）
     const kc = this._conns && this._conns.get(id);
@@ -13628,14 +13691,15 @@ const Mp = {
     if (this._intentionalClose) { this._intentionalClose = false; return; }
     if (this.phase === "none") return;
     this.phase = "none";
-    alert("ホストとの接続が切れました。タイトル画面に戻ります。");
     this._backToTitle();
+    this.showNotice("ホストとの接続が切れました。タイトル画面に戻りました。");
   },
 
   /* ===== 共通：ホスト配信の反映 ===== */
   _onBroadcast(msg, isHostLocal) {
     if (msg.t === "state") {
       this.members = msg.members;
+      this.hoLocked = !!msg.hoLocked;
       if (!this.settings) this.settings = {};
       Object.assign(this.settings, msg.settings || {});
       if (msg.gameSettings) this.gameSettings = msg.gameSettings;
@@ -13657,6 +13721,12 @@ const Mp = {
       this.showDiceResult(msg);
     } else if (msg.t === "specFull") {
       this.showNotice("参加人数が満員で参加できません。");
+    } else if (msg.t === "shopNotice") {
+      this.showNotice(msg.text || "購入できませんでした。");
+    } else if (msg.t === "roomClosed") {
+      this._intentionalClose = true;
+      this._backToTitle();
+      this.showNotice("ホストが部屋を解散しました。タイトル画面に戻りました。");
     } else if (window.MpBattle && MpBattle.onBroadcast(msg)) {
       // 戦闘同期メッセージは MpBattle が処理した
     } else if (window.MpFlow && MpFlow.onBroadcast(msg)) {
@@ -13674,17 +13744,25 @@ const Mp = {
     for (const id of ["titleCard", "setup", "game"]) { const el = $(id); if (el) el.classList.add("hidden"); }
     $("mpLobby").classList.remove("hidden");
     $("mpChatFab").style.display = "";
+    try { window.scrollTo(0, 0); } catch (e) {}
     this._renderLobby();
   },
   _backToTitle() {
+    // ゲーム画面・ロビー・待機画面・モーダル類をすべて畳んでからタイトルを出す（退出してもタイトルに戻らない不具合の対策）
     for (const id of ["mpLobby", "mpWait"]) { const el = $(id); if (el) el.classList.add("hidden"); }
+    for (const id of ["game", "between", "mapCard", "story", "finalChoice", "setup"]) { const el = $(id); if (el) el.classList.add("hidden"); }
+    for (const id of ["mpBattleBar", "mpFlowPanel", "mpRoomReadyPanel", "mpChatPanel"]) { const el = $(id); if (el) el.style.display = "none"; }
+    for (const id of ["mpConsentModal", "mpReadyModal", "mpDiceResultModal", "mpSettingsModal", "mpSaveModal", "mpSaveOfferModal", "mpHandoverModal", "mpNpcModal", "mpApproveModal", "mpNoticeModal", "mpKickedModal", "mpLocalConfirmModal", "mpCreateModal", "mpJoinModal"]) { const el = $(id); if (el) el.style.display = "none"; }
     const eb = $("mpExplorerBar"); if (eb) eb.style.display = "none";
     this._explorerOpen = false;
     $("mpChatFab").style.display = "none";
     this.toggleChat(false);
+    if (window.MpFlow) { MpFlow.consent = null; MpFlow.readyCheck = null; MpFlow.roomReady = null; MpFlow._awkHo = 0; MpFlow._awkHos = []; }
+    if (window.MpBattle) { MpBattle.hostActive = false; MpBattle.guestActive = false; }
     const t = $("titleCard"); if (t) t.classList.remove("hidden");
+    try { window.scrollTo(0, 0); } catch (e) {}
     this.role = null; this.phase = "none"; this.members = []; this.pending = [];
-    this.spectator = false; this._explorers = {};
+    this.spectator = false; this._explorers = {}; this.hoLocked = false;
   },
   _renderLobby() {
     if (this.phase !== "lobby" || !$("mpLobby") || $("mpLobby").classList.contains("hidden")) { if (this.role === "host") this._renderMembersOnly(); return; }
@@ -13707,24 +13785,40 @@ const Mp = {
     $("mpWishWrap").style.display = isSpec ? "none" : "";
     $("mpExplorerWrap").style.display = isSpec ? "none" : "";
     $("mpSpecJoinBtn").style.display = isSpec && s.spec === "join" ? "" : "none";
-    // 希望HOボタン（未定／ランダム希望を含む）
+    // 希望HOボタン（未定／ランダム希望を含む）。決定済みのHOは押せない。確定（ロック）後はすべて押せない
+    const myHo = me ? me.ho : 0;
     const curWish = me ? (me.wish != null ? me.wish : me.ho) : 0;
     const btns = [];
     for (let h = 1; h <= this.hoCount(); h++) {
       const holder = this.members.find((x) => x.ho === h && x.state === "on" && !x.spectator);
       const label = holder ? (holder.id === this.myId ? `HO${h}（あなた）` : `HO${h}（${holder.name}）`) : `HO${h}`;
-      btns.push(`<button type="button" class="mpWishBtn${curWish === h ? " sel" : ""}" onclick="Mp.wish(${h})">${label}</button>`);
+      const dis = this.hoLocked || myHo > 0 || (holder && (!me || holder.id !== this.myId)) ? " disabled" : "";
+      btns.push(`<button type="button" class="mpWishBtn${curWish === h ? " sel" : ""}" onclick="Mp.wish(${h})"${dis}>${label}</button>`);
     }
-    btns.push(`<button type="button" class="mpWishBtn${curWish === 0 ? " sel" : ""}" onclick="Mp.wish(0)">未定</button>`);
-    btns.push(`<button type="button" class="mpWishBtn${curWish === -1 ? " sel" : ""}" onclick="Mp.wish(-1)">ランダム</button>`);
+    const disCommon = this.hoLocked || myHo > 0 ? " disabled" : "";
+    btns.push(`<button type="button" class="mpWishBtn${curWish === 0 ? " sel" : ""}" onclick="Mp.wish(0)"${disCommon}>未定</button>`);
+    btns.push(`<button type="button" class="mpWishBtn${curWish === -1 ? " sel" : ""}" onclick="Mp.wish(-1)"${disCommon}>ランダム</button>`);
     $("mpWishBtns").innerHTML = btns.join("");
-    // ダイスバトルの注意書き（まだ希望を出していない人の名前）
+    // ダイスバトル／確定／リセットのボタン状態と注意書き
+    const act = this.members.filter((x) => x.state === "on" && !x.spectator);
+    const undecided = act.filter((x) => !x.ho);
+    const allWished = undecided.length > 0 && undecided.every((x) => x.wish != null);
+    const db = $("mpDiceBtn");
+    if (db) { db.disabled = this.hoLocked || !allWished; db.style.display = undecided.length ? "" : "none"; }
+    const cb = $("mpHoConfirmBtn");
+    if (cb) cb.style.display = !this.hoLocked && act.length > 0 && undecided.length === 0 ? "" : "none";
+    const rb2 = $("mpHoResetBtn");
+    if (rb2) rb2.style.display = this.hoLocked || act.some((x) => x.ho || x.wish != null) ? "" : "none";
     const dn = $("mpDiceNote");
     if (dn) {
-      const unsub = this.members.filter((x) => x.state === "on" && !x.spectator && x.wish == null && x.ho === 0).map((x) => x.name);
-      dn.textContent = unsub.length
-        ? `まだ希望を出していない人：${unsub.join("、")}。このままダイスバトルを実行すると、その人はランダムで決まります（希望を押さない場合はランダムで決まります）。`
-        : "全員が希望を出しています。ダイスバトルで決定できます。";
+      if (this.hoLocked) dn.textContent = "HOは確定済みです。変更する場合は「HOをリセットする」（全員の同意）から行ってください。";
+      else if (!undecided.length && act.length) dn.textContent = "全員のHOが決まりました。「これで確定させる」を押すと固定されます。";
+      else {
+        const unsub = undecided.filter((x) => x.wish == null).map((x) => x.name);
+        dn.textContent = unsub.length
+          ? `まだ希望を選んでいない人：${unsub.join("、")}。全員が選ぶと「ダイスバトルで決定する」が押せます。`
+          : "全員が希望を選びました。「ダイスバトルで決定する」を押してください。";
+      }
     }
     // 回復担当プルダウン（ゲーム中の回復担当と連動）
     const ls = $("mpLeadSel");
@@ -13838,7 +13932,7 @@ const Mp = {
     } else if (mode === "simple") {
       let used = 0;
       for (const s of STATS) { stats[s] = clamp(+($("sp_" + s) || {}).value || 11, 8, 18); used += stats[s] - 11; }
-      if (used > 12) { alert("配分が12点を超えています（現在+" + used + "）。減らしてください。"); return null; }
+      if (used > 12) { Mp.showNotice("配分が12点を超えています（現在+" + used + "）。減らしてください。"); return null; }
     } else {
       Object.assign(stats, genPlayerRandom());
     }
@@ -13971,10 +14065,15 @@ const Mp = {
       return;
     }
     if (!me.ready) {
-      // 準備完了にする前に、持ち込む探索者の確認を出す
+      // 準備完了にする前に、持ち込む探索者の確認を出す（ゲーム内ウィンドウで本人が答える）
       const nm = this._myExplorerName || "（探索者）";
-      if (!confirm(`持ち込む探索者は「${nm}」でいいですか？\n（担当：HO${me.ho}）`)) return;
+      this.localConfirm(`持ち込む探索者は「${nm}」でいいですか？（担当：HO${me.ho}）`, () => this._toggleReadyNow());
+      return;
     }
+    this._toggleReadyNow();
+  },
+  _toggleReadyNow() {
+    const me = this.me(); if (!me || me.spectator) return;
     if (window.SoundFX) SoundFX.play("confirm");
     if (this.role === "host") { me.ready = !me.ready; this._hostPushState(); }
     else if (this.guestConn) this.guestConn.send({ t: "ready", ready: !me.ready });
@@ -13992,9 +14091,8 @@ const Mp = {
     this.hostAutoStart();
   },
   askLeave() {
-    if (this.role === "host") { if (!confirm("部屋を解散しますか？参加者全員が退出します。")) return; }
-    else if (!confirm("部屋から退出しますか？")) return;
-    this.leave();
+    if (this.role === "host") { this.localConfirm("部屋を解散しますか？参加者全員が退出します。", () => this.leave()); return; }
+    this.localConfirm("部屋から退出しますか？", () => this.leave());
   },
   leave() {
     this._intentionalClose = true;
@@ -14088,7 +14186,7 @@ const Mp = {
   sendChat() {
     if (!this.specChatAllowed()) return;
     const ch = this.chatTab || "main";
-    if (ch === "spec" && !this.canUseSpecChat()) { alert("見学チャットは、この部屋ではホストと見学者だけが使えます。"); return; }
+    if (ch === "spec" && !this.canUseSpecChat()) { this.showNotice("見学チャットは、この部屋ではホストと見学者だけが使えます。"); return; }
     const inp = $("mpChatInput"); const text = (inp.value || "").trim(); if (!text) return;
     inp.value = "";
     const me = this.me();
@@ -14140,7 +14238,7 @@ const Mp = {
     }
   },
   exportChat(kind) {
-    if (!this.chat.length) { alert("チャットがまだありません。"); return; }
+    if (!this.chat.length) { this.showNotice("チャットがまだありません。"); return; }
     const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     let content, mime, ext;
     if (kind === "html") {
@@ -14195,7 +14293,19 @@ const MpBattle = {
     if (this.installed) return;
     this.installed = true;
     const sb = startBattle;
-    startBattle = (idx) => { sb(idx); this.battleIdx = idx; if (Mp.role === "host" && Mp.phase === "game") { this.hostActive = true; this.myHo = (S.party.find((c) => c.isPlayer) || {}).ho || 0; this.broadcastBattleStart(); } };
+    startBattle = (idx) => {
+      sb(idx);
+      // 個別の覚醒戦闘（MpFlow が担当HOの場面として差し込んだもの）は、そのHOだけの編成にし、ルール確認を挟まずに始める
+      if (idx === 0 && window.MpFlow && MpFlow._awkHo && typeof S !== "undefined" && S) {
+        S.battlePartyHos = (MpFlow._awkHos && MpFlow._awkHos.length ? MpFlow._awkHos : [MpFlow._awkHo]).slice();
+        S.rulesPending = false;
+        const rg = $("rulesGate"); if (rg) rg.classList.add("hidden");
+        if (typeof log === "function") log(`―― HO${S.battlePartyHos.join("・HO")} の覚醒戦闘 ――`, "sys");
+        render();
+        if (typeof nextRound === "function") nextRound();
+      }
+      this.battleIdx = idx; if (Mp.role === "host" && Mp.phase === "game") { this.hostActive = true; this.myHo = (S.party.find((c) => c.isPlayer) || {}).ho || 0; this.broadcastBattleStart(); }
+    };
     // 効果音の同期：ホスト側で鳴った効果音（回復・戦闘など）を参加者にも鳴らす（各自のON/OFF・音量は各自の設定に従う）
     if (window.SoundFX && !this._sfxHooked) {
       this._sfxHooked = true;
@@ -14446,7 +14556,9 @@ const MpBattle = {
         this.guestActive = true;
         if (typeof msg.idx === "number") this.battleIdx = msg.idx;
         this.myHo = (Mp.me() || {}).ho || 0;
-        for (const id of ["mpLobby", "mpWait", "titleCard"]) { const el = $(id); if (el) el.classList.add("hidden"); }
+        // マップ・作戦タイム・物語などの画面が残らないよう、戦闘開始時にすべて畳む
+        for (const id of ["mpLobby", "mpWait", "titleCard", "mapCard", "between", "story", "finalChoice"]) { const el = $(id); if (el) el.classList.add("hidden"); }
+        const rp = $("mpRoomReadyPanel"); if (rp) rp.style.display = "none";
         const g = $("game"); if (g) g.classList.remove("hidden");
         this.renderBar();
         return true;
@@ -14538,6 +14650,14 @@ const MpBattle = {
   },
 
   /* ===== 提案・投票・承認 ===== */
+  // 全体指示の提案UIは既定で折りたたみ（開くボタンからのみ表示）。投票が始まったら自動で開く
+  togglePropPanel(force) {
+    const body = $("mpPropBody"); if (!body) return;
+    const open = force !== undefined ? !!force : body.style.display === "none";
+    body.style.display = open ? "" : "none";
+    const btn = $("mpPropToggleBtn"); if (btn) btn.textContent = open ? "全体指示の提案を閉じる" : "全体指示の提案を開く";
+    if (window.SoundFX) SoundFX.play("select");
+  },
   proposeGlobal() {
     // 自分の提案が出ている間は「取り下げる」になる
     if (this.prop && this.prop.from === Mp.myId) { this.withdrawProp(); return; }
@@ -14649,6 +14769,8 @@ const MpBattle = {
     const p = this.prop;
     if (!p) { el.style.display = "none"; el.innerHTML = ""; return; }
     el.style.display = "";
+    // 投票中は提案UIを自動で開く（折りたたんだままだと投票に気づけないため）
+    const body = $("mpPropBody"); if (body && body.style.display === "none") this.togglePropPanel(true);
     const myVote = Mp.myId ? (p.votes || {})[Mp.myId] : null;
     const cnt = Object.keys(p.votes || {}).length;
     const remain = p.deadline ? Math.max(0, Math.ceil((p.deadline - Date.now()) / 1000)) : null;
@@ -14682,7 +14804,7 @@ const MpBattle = {
       try {
         if (!this._guestBgm) { this._guestBgm = new Audio(); this._guestBgm.loop = true; }
         this._guestBgm.src = msg.dataUrl;
-        this._guestBgm.volume = window.SoundFX && SoundFX.bgmOn ? Math.min(1, Math.max(0, SoundFX.bgmVol)) : 0;
+        this._syncGuestBgmVol();
         const pr = this._guestBgm.play(); if (pr && pr.catch) pr.catch(() => {});
       } catch (e) {}
       return;
@@ -14691,6 +14813,13 @@ const MpBattle = {
     if (window.Bgm) Bgm.play(msg.scene);
   },
   _stopGuestBgm() { if (this._guestBgm) { try { this._guestBgm.pause(); } catch (e) {} this._guestBgmScene = null; } },
+  // ゲスト側のアップロードBGM（独自Audio）にも、自分の端末の音量・消音設定を常時反映する（Bgm.applyVol からも呼ばれる）
+  _syncGuestBgmVol() {
+    if (!this._guestBgm) return;
+    const on = window.SoundFX ? !!SoundFX.bgmOn : true;
+    const vol = window.SoundFX ? Math.min(1, Math.max(0, SoundFX.bgmVol)) : 0.5;
+    try { this._guestBgm.volume = on ? vol : 0; this._guestBgm.muted = !on; } catch (e) {}
+  },
 
   /* ===== バー表示 ===== */
   renderBar() {
@@ -14752,7 +14881,8 @@ const MpFlow = {
   choiceRelay: false, _choiceRelayFor: null, storyVote: null,
   _guestBlock: null, _sceneInt: null, _lastHash: "",
   _betweenKind: "", _guestDriverHo: 0, _driverKey: "", _driverSince: 0,
-  _origTutSkip: null, _origPlayAgain: null, _origSkip: null,
+  _origTutSkip: null, _origPlayAgain: null, _origSkip: null, _origResultSkip: null, _npcOrig: {},
+  _awkHo: 0, _awkHos: [],
   REC_ALLOW: ["useBetween", "askAutoRecover", "chooseHunt", "confirmShop", "cancelShop", "confirmShopReplace"],
   HOST_KEY: "whMpSavesHost", GUEST_KEY: "whMpSavesGuest", AUTO_KEY: "whMpAutoSave", FIN_KEY: "whMpFinished",
 
@@ -14781,9 +14911,35 @@ const MpFlow = {
           return;
         }
         if (Mp.role === "host" && F.hostDriverBlocked()) return;
-        if (Mp.role === "host" && !confirm("物語をスキップしますか？")) return;
+        if (Mp.role === "host") { F.requestConsent("storySkip"); return; }
         return oSkip();
       };
+      // 物語ボタンは Story オブジェクトのメソッド（Story.skipToTutorial 等）を呼ぶため、こちらも必ず全員同意を通す
+      if (typeof window.Story.skipToTutorial === "function") {
+        const oST = window.Story.skipToTutorial;
+        F._origTutSkip = oST;
+        window.Story.skipToTutorial = function () {
+          if (Mp.role === "guest") return;
+          if (Mp.role === "host") { if (!F.hostDriverBlocked()) F.requestConsent("tutSkip"); return; }
+          return oST();
+        };
+      }
+      if (typeof window.Story.skipToResult === "function") {
+        const oSR = window.Story.skipToResult;
+        F._origResultSkip = oSR;
+        window.Story.skipToResult = function () {
+          if (Mp.role === "guest") return;
+          if (Mp.role === "host") { if (!F.hostDriverBlocked()) F.requestConsent("resultSkip"); return; }
+          return oSR();
+        };
+      }
+      if (typeof window.Story.skipToBetween === "function") {
+        const oSB = window.Story.skipToBetween;
+        window.Story.skipToBetween = function () {
+          if (Mp.role === "host" || Mp.role === "guest") return; // マルチでは使わない（従来通り）
+          return oSB();
+        };
+      }
       window.Story.choose = function (i) {
         if (Mp.role === "guest") {
           if (F.choiceRelay && Mp.guestConn) { Mp.guestConn.send({ t: "storyPick", i }); F.choiceRelay = false; const ch = $("storyChoices"); if (ch) ch.innerHTML = ""; return; }
@@ -14806,11 +14962,29 @@ const MpFlow = {
     }
     if (typeof window.storySkipToResult === "function") {
       const origRes = window.storySkipToResult;
+      if (!this._origResultSkip) this._origResultSkip = origRes;
       window.storySkipToResult = function () {
         if (Mp.role === "guest") return;
-        if (Mp.role === "host" && F.hostDriverBlocked()) return;
-        if (Mp.role === "host" && !confirm("物語をスキップしますか？")) return;
+        if (Mp.role === "host") { if (!F.hostDriverBlocked()) F.requestConsent("resultSkip"); return; }
         return origRes();
+      };
+    }
+    // 個別の覚醒戦闘：HOごとの覚醒場面（文章のみで終わるブロック）の終わりで、担当者がいるHOは本人の戦闘を差し込む
+    if (typeof window.storyFinishBlock === "function") {
+      const ofb = window.storyFinishBlock;
+      window.storyFinishBlock = function () {
+        if (Mp.role === "host" && Mp.phase === "game" && F.tryAwakeningBattle()) return false;
+        return ofb.apply(this, arguments);
+      };
+    }
+    // NPC購入方針のプルダウン：ゲストの変更はホストへ送って全員に反映しつつ、手元でも即時反映する（個人ごとに独立して操作できるように）
+    for (const fnName of ["setNpcBulk", "setNpcSlot", "setNpcSkill", "setNpcKeep", "setNpcKeepAll", "setNpcBulkAll", "setNpcSlotAll"]) {
+      const orig = window[fnName];
+      if (typeof orig !== "function") continue;
+      this._npcOrig[fnName] = orig;
+      window[fnName] = function (...args) {
+        if (Mp.role === "guest" && Mp.phase === "game" && Mp.guestConn) Mp.guestConn.send({ t: "npcSet", fn: fnName, args });
+        return orig.apply(this, args);
       };
     }
     // 「作戦タイムまでスキップ」はマルチでは使わない（ボタンも隠す）
@@ -14864,9 +15038,24 @@ const MpFlow = {
       const orig = showBetween;
       showBetween = function (kind, extra) {
         F._betweenKind = kind;
+        // 作戦タイムのプルダウン（NPC購入方針など）の選択は、再描画で他人の操作に巻き戻されないよう端末ごとに保持する
+        const broot = $("between");
+        let savedSel = null;
+        if (broot && !broot.classList.contains("hidden")) savedSel = [...broot.querySelectorAll("select")].map((s) => s.value);
         const r = orig(kind, extra);
+        if (savedSel && broot) {
+          const sels = broot.querySelectorAll("select");
+          sels.forEach((s, i) => { if (savedSel[i] !== undefined && [...s.options].some((o) => o.value === savedSel[i])) s.value = savedSel[i]; });
+        }
         F.onShowBetween(kind);
-        if (window.MpShop) MpShop.render();
+        // エンディング画面（もう一度遊ぶ）には、ホスト用「部屋を解散する」／参加者用「退出する」を足す
+        if (["final", "clear", "endB", "endC", "endD"].includes(kind) && Mp.phase === "game") {
+          const btns = $("betweenBtns");
+          if (btns) {
+            if (Mp.role === "host") btns.innerHTML += ` <button class="sub" onclick="MpFlow.dissolveRoom()">部屋を解散する</button>`;
+            else if (Mp.role === "guest") btns.innerHTML += ` <button class="sub" onclick="Mp.askLeave()">退出する</button>`;
+          }
+        }
         return r;
       };
     }
@@ -14905,8 +15094,43 @@ const MpFlow = {
     if (b === "awk_s1") return 1;
     if (b === "awk_s2") return 2;
     if (b === "awk_s4") return 4;
+    if (b === "awk_first_npc" || b === "awk_first_npc5") return 3;
     if (b === "ho3_choice" || b === "return_choice") return 3;
     return 0;
+  },
+  // 文章のみで終わる覚醒ブロック → そのブロックで覚醒するHO（全HO分を対象にする）
+  _awkBlockHos(block) {
+    return { awk_s1: [1], awk_s2: [2], awk_s4: [4], awk_first_npc: [3], awk_first_npc5: [3, 5] }[block] || null;
+  },
+  // そのHOの覚醒が「本人の戦闘」として発生する（または発生済み）か。裏側の精算（simSoloBattle）の対象から外す判定に使う
+  hoHasRealAwakening(ho) {
+    if (typeof S === "undefined" || !S || !S.party) return false;
+    const c = S.party.find((x) => x.ho === ho);
+    if (!c) return false;
+    if (c.isPlayer) return true;
+    if (Array.isArray(S._mpAwkDone)) {
+      for (const b of S._mpAwkDone) { const hs = this._awkBlockHos(b); if (hs && hs.includes(ho)) return true; }
+    }
+    const m = Mp.memberOfHo(ho);
+    return !!(m && m.state === "on" && !m.spectator && !m.npcTakeover);
+  },
+  // 覚醒ブロックの読み終わりで呼ばれる：担当者がいるHOがいれば、そのHOの覚醒戦闘を開始して物語の前進を止める
+  tryAwakeningBattle() {
+    if (typeof S === "undefined" || !S || !S.story || !S.party) return false;
+    const blk = S.story.block;
+    const hos = this._awkBlockHos(blk);
+    if (!hos) return false;
+    if (!Array.isArray(S._mpAwkDone)) S._mpAwkDone = [];
+    if (S._mpAwkDone.includes(blk)) return false;
+    // HO3+HO5のペア場面は、どちらか一方でも担当者がいれば二人編成で戦う（もう一方はNPCが操作する）
+    const anyHuman = hos.some((h) => { const m = Mp.memberOfHo(h); return m && m.state === "on" && !m.spectator && !m.npcTakeover; });
+    if (!anyHuman) return false;
+    S._mpAwkDone.push(blk);
+    this._awkHos = hos.filter((h) => S.party.some((c) => c.ho === h));
+    this._awkHo = this._awkHos[0];
+    Mp._sysChat(`HO${this._awkHos.join("・HO")} の覚醒戦闘が始まります。`);
+    if (typeof storyStartBattle === "function") storyStartBattle(0);
+    return true;
   },
   // ドライバーがゲストの間、ホストは進行できない
   hostDriverBlocked() {
@@ -14919,6 +15143,7 @@ const MpFlow = {
     if (Mp.role !== "host" || Mp.phase !== "game" || !S) return;
     const sc = this.hostScene();
     this.scene = sc;
+    if (sc !== "battle" && this._awkHo) { this._awkHo = 0; this._awkHos = []; } // 覚醒戦闘が終わったら差し込み状態を解除する（保険）
     if (sc === "battle" || sc === "none") return;
     // ドライバー（ゲスト）が1分以上進めなければ、NPC扱いで自動的に進める
     if (sc === "story" && S.story) {
@@ -15154,7 +15379,10 @@ const MpFlow = {
     if (Mp.role === "guest") { if (Mp.guestConn) Mp.guestConn.send({ t: "consentReq", kind }); return; }
     if (Mp.role !== "host" || this.consent) return;
     const texts = {
-      tutSkip: "ホストが「チュートリアル戦闘までスキップ」を提案しています。全員が同意すると、物語を進めます。",
+      tutSkip: "「チュートリアル戦闘までスキップ」が提案されています。全員が同意すると、物語を進めます。",
+      storySkip: "「物語をスキップ」が提案されています。全員が同意すると、この場面を読み飛ばします。",
+      resultSkip: "「リザルトまでスキップ」が提案されています。全員が同意すると、エンディングを読み飛ばします。",
+      hoReset: "「HOのリセット」が提案されています。全員が同意すると、HOの決定・希望がすべて取り消されます（確定の取り消しもこれで行います）。",
       returnHome: "「元の世界へ帰る」ことが提案されています。全員が同意すると、物語が大きく分岐します（エンディングに関わります）。",
       playAgain: "ホストが「もう一度遊ぶ」を提案しています。全員が同意すると、部屋は解散し、全員そろって最初（タイトル）に戻ります。",
     };
@@ -15195,6 +15423,9 @@ const MpFlow = {
   },
   _execConsent(kind) {
     if (kind === "tutSkip") { if (this._origTutSkip) this._origTutSkip(); }
+    else if (kind === "storySkip") { if (this._origSkip) this._origSkip(); }
+    else if (kind === "resultSkip") { if (this._origResultSkip) this._origResultSkip(); }
+    else if (kind === "hoReset") { Mp.hostResetHo(); }
     else if (kind === "returnHome") { if (typeof confirmReturnHome === "function") confirmReturnHome(); }
     else if (kind === "playAgain") { if (this._origPlayAgain) this._origPlayAgain(); }
   },
@@ -15294,7 +15525,7 @@ const MpFlow = {
     const root = $("between");
     if (!root) return;
     for (const b of root.querySelectorAll("button")) {
-      if (b.closest && b.closest("#mpShopPanel")) continue; // EPショップ（MP）のボタンは担当制で別管理
+      if (b.hasAttribute && b.hasAttribute("data-mpshop")) continue; // EPショップのHO別ボタンは担当制で別管理
       if (!can && !b.disabled) { b.disabled = true; b.dataset.mpDis = "1"; }
       else if (can && b.dataset.mpDis) { b.disabled = false; delete b.dataset.mpDis; }
     }
@@ -15303,7 +15534,13 @@ const MpFlow = {
     if (Mp.role !== "guest" || this.scene !== "between") return;
     const btn = e.target && e.target.closest ? e.target.closest("#between button") : null;
     if (!btn) return;
-    if (btn.closest && btn.closest("#mpShopPanel")) return; // EPショップ（MP）のボタンは MpShop が処理する
+    if (btn.hasAttribute && btn.hasAttribute("data-mpshop")) {
+      // EPショップのHO別ボタンは回復担当でなくても担当者本人が押せる（可否は MpShop とホストが判定する）
+      e.stopPropagation(); e.preventDefault();
+      const sm = (btn.getAttribute("onclick") || "").match(/^MpShop\.(buy|discard)\((\d+)\s*,\s*'([^']+)'\)$/);
+      if (sm && window.MpShop) MpShop[sm[1]](+sm[2], sm[3]);
+      return;
+    }
     if (Mp.spectator) { e.stopPropagation(); e.preventDefault(); return; }
     e.stopPropagation(); e.preventDefault();
     if (this.leadId !== Mp.myId) { Mp._addChat({ t: "chat", from: "sys", name: "", ho: 0, text: "作戦タイムの操作は回復担当のみが行えます。", ts: Date.now(), sys: true }); return; }
@@ -15433,11 +15670,15 @@ const MpFlow = {
   },
   hostSave(idx) {
     const bank = this.loadBank(this.HOST_KEY);
-    if (bank[idx] && !confirm("この枠には既にセーブがあります。上書きしますか？")) return;
+    if (bank[idx]) { Mp.localConfirm("この枠には既にセーブがあります。上書きしますか？", () => this._hostSaveNow(idx)); return; }
+    this._hostSaveNow(idx);
+  },
+  _hostSaveNow(idx) {
+    const bank = this.loadBank(this.HOST_KEY);
     const memo = prompt("セーブのメモ（名前代わり）", bank[idx] ? bank[idx].memo || "" : "");
     if (memo === null) return;
     const entry = this.buildEntry(memo);
-    if (!entry) { alert("セーブできませんでした。"); return; }
+    if (!entry) { Mp.showNotice("セーブできませんでした。"); return; }
     while (bank.length < 4) bank.push(null);
     bank[idx] = entry;
     this.saveBank(this.HOST_KEY, bank);
@@ -15450,7 +15691,12 @@ const MpFlow = {
     const key = bankName === "自ホスト" ? this.HOST_KEY : bankName === "参加" ? this.GUEST_KEY : this.AUTO_KEY;
     const entry = this.loadBank(key)[idx];
     if (!entry || this.isFinished(entry)) return;
-    if (!confirm(`このセーブから再開しますか？\n${entry.progress}\n参加：${(entry.members || []).map((m) => m.name + (m.ho ? `（HO${m.ho}）` : "")).join("、")}`)) return;
+    Mp.localConfirm(`このセーブから再開しますか？ ${entry.progress}／参加：${(entry.members || []).map((m) => m.name + (m.ho ? `（HO${m.ho}）` : "")).join("、")}`, () => this._startResumeNow(idx, bankName));
+  },
+  async _startResumeNow(idx, bankName) {
+    const key = bankName === "自ホスト" ? this.HOST_KEY : bankName === "参加" ? this.GUEST_KEY : this.AUTO_KEY;
+    const entry = this.loadBank(key)[idx];
+    if (!entry || this.isFinished(entry)) return;
     if (Mp.role) Mp.leave();
     this.closeSaveModal();
     Mp.resumeEntry = entry;
@@ -15474,14 +15720,23 @@ const MpFlow = {
     this._lastHash = "";
   },
 
+  /* ===== 部屋の解散（エンディング画面のホスト用ボタン） ===== */
+  dissolveRoom() {
+    if (Mp.role !== "host") return;
+    Mp.localConfirm("部屋を解散しますか？参加者全員がタイトル画面に戻ります。", () => {
+      Mp._hostBroadcast({ t: "roomClosed" });
+      setTimeout(() => Mp.leave(), 60);
+    });
+  },
+
   /* ===== ホスト任意交代 ===== */
   requestHandover() {
     if (Mp.role !== "host") return;
     const guests = Mp.members.filter((x) => !x.isHost && x.state === "on");
-    if (!guests.length) { alert("交代できる参加者がいません。"); return; }
+    if (!guests.length) { Mp.showNotice("交代できる参加者がいません。"); return; }
     const target = guests[this._handoverTargetIdx++ % guests.length];
     const entry = this.buildEntry("ホスト交代");
-    if (!entry) { alert("セーブを作成できませんでした。"); return; }
+    if (!entry) { Mp.showNotice("セーブを作成できませんでした。"); return; }
     Mp._hostSend(target.id, { t: "handoverOffer", entry });
     Mp._sysChat(`${target.name} さんにホスト交代をお願いしました。`);
     if (window.SoundFX) SoundFX.play("select");
@@ -15503,13 +15758,18 @@ const MpFlow = {
     if (msg.t === "readyCheck") this._hostReadyAnswer(m, !!msg.ready);
     else if (msg.t === "roomReadyAnswer") this._hostRoomReadyAnswer(m);
     else if (msg.t === "consentAnswer") this._hostConsentAnswer(m, !!msg.yes);
-    else if (msg.t === "consentReq") { if (m.isHost) this.requestConsent(msg.kind); }
+    else if (msg.t === "consentReq") { if (!m.spectator && ["tutSkip", "storySkip", "resultSkip", "hoReset", "returnHome", "playAgain"].includes(msg.kind)) this.requestConsent(msg.kind); }
     else if (msg.t === "storyNext") {
       // ドライバー本人の進行だけを受け付ける
       if (!m.spectator && this.storyDriverHo() && m.ho === this.storyDriverHo() && this._origAdvance) { try { this._origAdvance(); } catch (e) {} this._lastHash = ""; }
     }
     else if (msg.t === "storySkip") {
-      if (!m.spectator && this.storyDriverHo() && m.ho === this.storyDriverHo() && this._origSkip) { try { this._origSkip(); } catch (e) {} this._lastHash = ""; }
+      // スキップも全員同意を通す（ドライバー本人の提案として扱う）
+      if (!m.spectator && this.storyDriverHo() && m.ho === this.storyDriverHo()) this.requestConsent("storySkip");
+    }
+    else if (msg.t === "npcSet") {
+      const orig = this._npcOrig[msg.fn];
+      if (orig) { try { orig(...(msg.args || [])); } catch (e) {} this._lastHash = ""; }
     }
     else if (msg.t === "epBuy") { if (window.MpShop) MpShop.hostBuy(m, msg.ho | 0, String(msg.name || ""), false); }
     else if (msg.t === "epDiscard") { if (window.MpShop) MpShop.hostBuy(m, msg.ho | 0, String(msg.name || ""), true); }
@@ -15531,7 +15791,9 @@ const MpFlow = {
   /* ===== 進行パネル ===== */
   renderFlowPanel() {
     const p = $("mpFlowPanel"); if (!p) return;
-    if (!Mp.role || Mp.phase !== "game") { p.style.display = "none"; return; }
+    // 戦闘中は戦闘バーに任せ、場面表示パネルは隠す（スキップ後などに残り続ける問題の対策）
+    const inBattle = !!(window.MpBattle && ((Mp.role === "host" && MpBattle.hostActive) || (Mp.role === "guest" && MpBattle.guestActive)));
+    if (!Mp.role || Mp.phase !== "game" || inBattle) { p.style.display = "none"; return; }
     p.style.display = "";
     const leadName = this.leadId === "host" ? "ホスト" : ((Mp.members.find((x) => x.id === this.leadId) || {}).name || "");
     const specN = Mp.specCount();
@@ -15566,11 +15828,12 @@ const MpFlow = {
 window.MpFlow = MpFlow;
 
 /* ============================================================
-   SECTION 19D: MULTIPLAYER EP SHOP （EPショップのHO別購入／Phase 5）
-   - スキル一覧にHOごとの購入ボタンを出し、そのHOの担当者だけが押せる。
+   SECTION 19D: MULTIPLAYER EP SHOP （EPショップのHO別購入／Phase 5・mp-1.2.0で作り直し）
+   - 専用パネルは廃止し、ベースのスキル一覧（passiveShopHtml）をそのまま使う。
+     マルチ中はベース側が window.mpPassiveShopHtml() に差し替える。
+   - 各スキルにHO1〜HO5の購入ボタンを並べ、そのHOの担当者だけが押せる（NPC担当分はホスト）。
    - ゲストの購入はホストへ中継し、ホストがそのHOの購入として実行する。
-   - NPC担当分はホストが操作する。NPCの方針・お知らせによる購入フローとは別枠の直接購入。
-   - 習得枠が埋まっている場合は購入できず、先に破棄する（買い替え確認モーダルは使わない）。
+   - 購入できない理由がEP不足以外のときは、その理由をそのまま伝える（「EPが足りません」とは言わない）。
    ============================================================ */
 const MpShop = {
   controllerOf(ho) {
@@ -15583,49 +15846,26 @@ const MpShop = {
     const me = Mp.me();
     return !!(me && !me.spectator && me.ho === ho && !me.npcTakeover);
   },
-  render() {
-    if (!Mp.role || Mp.phase !== "game" || typeof S === "undefined" || !S || !S.party) return;
-    if (typeof passivesOn !== "function" || !passivesOn()) return;
-    const between = $("between"); if (!between || between.classList.contains("hidden")) return;
-    let panel = $("mpShopPanel");
-    if (!panel) {
-      panel = document.createElement("div");
-      panel.id = "mpShopPanel";
-      panel.className = "epshop";
-      panel.style.marginTop = "12px";
-      const shop = between.querySelector(".epshop");
-      if (shop && shop.parentNode) shop.parentNode.insertBefore(panel, shop.nextSibling);
-      else between.appendChild(panel);
-      panel.addEventListener("click", (e) => {
-        const b = e.target && e.target.closest ? e.target.closest("button[data-mpbuy],button[data-mpdisc]") : null;
-        if (!b || b.disabled) return;
-        if (b.dataset.mpbuy) this.buy(+b.dataset.mpbuy, b.dataset.name);
-        else this.discard(+b.dataset.mpdisc, b.dataset.name);
-      });
+  // 購入できない理由を返す（"" なら購入できる）。EP不足のときだけ「EPが足りません」
+  buyReason(c, d) {
+    if (!c || !d) return "購入できません";
+    if (c.passives.includes(d.name)) return "すでに習得しています";
+    if (!passivePoolFor(c).some((x) => x.name === d.name)) {
+      if (d.name === "医療の心得") return "医療の心得は、応急手当と医学の両方でパーティの中で一番高い担当だけが購入できます";
+      if (c.ho === 5) return "HO5では購入できないスキルです";
+      return "このHOでは購入できないスキルです";
     }
-    const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-    let h = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:16px">EPショップ（マルチプレイ）</b><span class="small">各HOの購入ボタンは、そのHOの担当者だけが押せます（NPC担当分はホスト）。枠が埋まっているときは先に破棄してください。</span></div>`;
-    for (const c of [...S.party].sort((a, b) => a.ho - b.ho)) {
-      const ctrl = this.controllerOf(c.ho);
-      const mine = this.canControl(c.ho);
-      const who = ctrl ? (ctrl.isHost ? "ホスト" : ctrl.name + " さん") : "NPC（ホストが操作）";
-      h += `<div style="margin-top:10px"><b>HO${c.ho} ${esc(c.name)}</b> <span class="epbadge">所持EP ${c.ep || 0}</span> <span class="small">習得枠 ${c.passives.length}/2／担当：${esc(who)}${mine ? "" : "（あなたは操作できません）"}</span></div>`;
-      h += passivePoolFor(c).map((d) => {
-        const owned = c.passives.includes(d.name);
-        const capped = passiveCapped(c, d);
-        const afford = (c.ep || 0) >= d.price;
-        let btn;
-        if (owned) btn = `<span class="small" style="color:#8fd694">習得済み</span>` + (mine ? ` <button type="button" class="sub" data-mpdisc="${c.ho}" data-name="${esc(d.name)}">破棄</button>` : "");
-        else if (capped) btn = `<span class="small">基礎上限のため購入不可</span>`;
-        else if (c.passives.length >= 2) btn = `<span class="small">習得枠がいっぱいです</span>`;
-        else btn = `<button type="button" class="sub" data-mpbuy="${c.ho}" data-name="${esc(d.name)}" ${mine && afford ? "" : "disabled"}>${afford ? "購入" : "EP不足"}</button>`;
-        return `<div class="eprow"><div class="epinfo"><div style="display:flex;align-items:center;gap:10px"><span style="display:inline-block;width:176px;flex:none"><b>${esc(d.name)}</b></span><span class="epbadge" style="font-size:12px;white-space:nowrap">${d.price}EP</span></div><span class="small">${esc(d.desc)}</span></div><div class="epbtn">${btn}</div></div>`;
-      }).join("");
-    }
-    panel.innerHTML = h;
+    if (passiveCapped(c, d)) return "基礎上限のため、これ以上は購入できません";
+    if (c.passives.length >= 2) return "習得枠が埋まっています（先に破棄してください）";
+    if ((c.ep || 0) < d.price) return "EPが足りません";
+    return "";
   },
   buy(ho, name) {
     if (!this.canControl(ho)) return;
+    const c = typeof S !== "undefined" && S && S.party ? S.party.find((x) => x.ho === ho) : null;
+    const d = typeof passiveDef === "function" ? passiveDef(name) : null;
+    const reason = this.buyReason(c, d);
+    if (reason) { Mp.showNotice(reason); if (window.SoundFX) SoundFX.play("cancel"); return; }
     if (window.SoundFX) SoundFX.play("select");
     if (Mp.role === "host") this.hostBuy(Mp.me(), ho, name, false);
     else if (Mp.guestConn) Mp.guestConn.send({ t: "epBuy", ho, name });
@@ -15649,8 +15889,11 @@ const MpShop = {
       S.recLog.push(`${c.name}（HO${ho}）がパッシブスキル『${name}』を破棄${rf ? `（EP+${rf}払い戻し）` : ""}（EP残り${c.ep}）`);
       if (window.SoundFX) SoundFX.play("cancel");
     } else {
-      if (c.passives.includes(name) || c.passives.length >= 2 || (c.ep || 0) < d.price || passiveCapped(c, d) || !passivePoolFor(c).some((x) => x.name === name)) {
-        Mp._sysChat(`HO${ho}の『${name}』は購入できませんでした（EP不足・習得枠・基礎上限など）。`);
+      const reason = this.buyReason(c, d);
+      if (reason) {
+        // 理由は購入しようとした本人にだけ伝える（EP不足以外を「EPが足りません」と言い換えない）
+        if (sender && !sender.isHost) Mp._hostSend(sender.id, { t: "shopNotice", text: reason });
+        else Mp.showNotice(reason);
         return;
       }
       buyPassiveFor(c, d);
@@ -15658,10 +15901,49 @@ const MpShop = {
       S.recLog.push(`${c.name}（HO${ho}）がパッシブスキル『${name}』を購入（EP残り${c.ep}）`);
     }
     if (window.MpFlow) MpFlow._lastHash = "";
-    this.render();
+    const b = $("between");
+    if (b && !b.classList.contains("hidden") && typeof showBetween === "function") showBetween("next", "");
   },
 };
 window.MpShop = MpShop;
+
+// マルチ版のEPショップ一覧（ベースの passiveShopHtml から差し替えで呼ばれる）
+window.mpPassiveShopHtml = function () {
+  const chars = [...S.party].sort((a, b) => a.ho - b.ho);
+  if (!chars.length) return "";
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const refundNote =
+    window.REFUND === "half"
+      ? "破棄時は価格の半分（端数切り上げ）が払い戻されます"
+      : "破棄時の払い戻しはありません";
+  let h = `<div class="epshop"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:16px">EPショップ</b><span class="small">作戦タイムでのみ利用できます／各HOの購入ボタンは、そのHOの担当者だけが押せます（NPC担当分はホスト）／${refundNote}</span></div>`;
+  h += `<div style="margin-top:6px">` + chars.map((c) => {
+    const ctrl = MpShop.controllerOf(c.ho);
+    const who = ctrl ? (ctrl.isHost ? "ホスト" : ctrl.name + " さん") : "NPC（ホストが操作）";
+    return `<span class="epbadge" style="margin-right:6px">HO${c.ho} ${esc(c.name)}：EP ${c.ep || 0}／枠 ${c.passives.length}/2（担当：${esc(who)}）</span>`;
+  }).join("") + `</div>`;
+  if (S.huntPending > 0)
+    h += `<div style="margin:8px 0"><b>ハントマスター</b>：とどめ${S.huntPending}回分、入手するアイテムを選んでください <button class="sub" onclick="chooseHunt('potion')">傷薬をもらう</button> <button class="sub" onclick="chooseHunt('soul')">ソウルドロップをもらう</button></div>`;
+  const union = [];
+  const seen = new Set();
+  for (const c of chars) for (const d of passivePoolFor(c)) if (!seen.has(d.name)) { seen.add(d.name); union.push(d); }
+  h += `<details style="margin-top:6px"><summary style="cursor:pointer"><b>スキル一覧</b> <span class="small">（クリックで開閉できます）</span></summary><div>${union
+    .map((d) => {
+      const btns = chars.map((c) => {
+        const owned = c.passives.includes(d.name);
+        const mine = MpShop.canControl(c.ho);
+        if (owned) return `<span class="small" style="color:#8fd694">HO${c.ho}：習得済み</span>` + (mine ? ` <button type="button" class="sub" data-mpshop="1" onclick="MpShop.discard(${c.ho},'${d.name}')">HO${c.ho}の分を破棄</button>` : "");
+        const reason = MpShop.buyReason(c, d);
+        return `<button type="button" class="sub" data-mpshop="1" onclick="MpShop.buy(${c.ho},'${d.name}')" ${mine ? "" : "disabled"} title="${esc(reason || "購入できます")}">HO${c.ho}で購入</button>`;
+      }).join(" ");
+      return `<div class="eprow"><div class="epinfo"><div style="display:flex;align-items:center;gap:10px"><span style="display:inline-block;width:176px;flex:none"><b>${esc(d.name)}</b></span><span class="epbadge" style="font-size:12px;white-space:nowrap">${d.price}EP</span></div><span class="small">${esc(d.desc)}</span></div><div class="epbtn">${btns}</div></div>`;
+    })
+    .join("")}</div></details>`;
+  h += passiveConsultHtml();
+  h += npcPolicyHtml();
+  h += npcBuyAnnounceHtml();
+  return h + "</div>";
+};
 /*MP19-END*/
 </script>
 <script>/* PWA: サービスワーカー登録（未配置・file://・検証環境では無害に失敗する） */
@@ -15692,8 +15974,8 @@ try{ if("serviceWorker" in navigator){ window.addEventListener("load",function()
 <p>入室方式 <select id="mpSetEntry" onchange="Mp.entryChanged()"><option value="free">自由参加</option><option value="approval" selected>認証型（ホスト承認）</option><option value="password">パスワード式</option></select>
 <span id="mpPassWrap" style="display:none"><br>パスワード（4桁の数字） <input id="mpSetPass" size="6" maxlength="4" inputmode="numeric" placeholder="1234"></span></p>
 <p>部屋コード設定 <select id="mpSetCodeMode" onchange="Mp.syncCreateForm()"><option value="random" selected>ランダム</option><option value="custom">自分で決める</option></select><br>
-<span id="mpCodeCustomWrap" style="display:none">部屋コード（4〜6文字の英数字） <input id="mpSetCode" size="8" maxlength="6" placeholder="例：ABC234" style="text-transform:uppercase"> <span class="small">（大文字・小文字は区別されません）</span><br></span>
-<span class="small">ランダムの場合の桁数</span> <select id="mpSetCodeLen"><option value="4">4桁</option><option value="5">5桁</option><option value="6" selected>6桁</option></select></p>
+<span id="mpCodeCustomWrap" style="display:none">部屋コード（4〜6文字の英数字） <input id="mpSetCode" size="8" maxlength="6" placeholder="例：ABC234" style="text-transform:uppercase"><br><span class="small">（大文字・小文字は区別されません）</span><br></span>
+<span id="mpCodeLenWrap"><span class="small">ランダムの場合の桁数</span> <select id="mpSetCodeLen"><option value="4">4桁</option><option value="5">5桁</option><option value="6" selected>6桁</option></select></span></p>
 <p>見学 <select id="mpSetSpec"><option value="none">見学不可</option><option value="watch">見学だけ</option><option value="chat">見学＋チャット可</option><option value="join">見学から参加も可</option></select> <span class="small">（見学は最大10人まで）</span><br><span class="small">（見学者は進行を見守るだけで、操作はできません）</span></p>
 <p>見学チャット <select id="mpSetSpecChat"><option value="hostonly" selected>ホストと見学者だけが見れる・発言できる</option><option value="all">参加者も見れる・発言できる</option></select></p>
 <p>相談などの決定方法 <select id="mpSetRule"><option value="vote">多数決</option><option value="host">ホスト承認</option></select><br><span class="small">（開始前設定で切り替えられます）</span></p>
@@ -15724,8 +16006,10 @@ try{ if("serviceWorker" in navigator){ window.addEventListener("load",function()
 <div id="mpPendingWrap" style="display:none"><h3>参加リクエスト</h3><div id="mpPendingList"></div></div>
 <h3>メンバー</h3>
 <div id="mpMemberList"></div>
-<div id="mpWishWrap"><h3>希望HO</h3><p class="small">担当したいHOを選んでください。全員が選び終えると自動で決定します。希望が被った場合はダイスバトル（1D100・出目が低い方が勝ち）で決まります。</p><div id="mpWishBtns"></div>
-<p><button type="button" id="mpDiceBtn" onclick="Mp.runDiceBattle(false)">ダイスバトルで決定する</button></p>
+<div id="mpWishWrap"><h3>希望HO</h3><p class="small">担当したいHOを選んでください。全員が希望を選んだら「ダイスバトルで決定する」が押せるようになります。希望が被った場合はダイスバトル（1D100・出目が低い方が勝ち）で決まります。全員のHOが決まったら「これで確定させる」で固定できます。</p><div id="mpWishBtns"></div>
+<p><button type="button" id="mpDiceBtn" onclick="Mp.runDiceBattle(false)">ダイスバトルで決定する</button>
+<button type="button" class="gold" id="mpHoConfirmBtn" style="display:none" onclick="Mp.confirmHo()">これで確定させる</button>
+<button type="button" class="sub" id="mpHoResetBtn" onclick="Mp.requestHoReset()">HOをリセットする</button></p>
 <p class="small" id="mpDiceNote"></p>
 <p class="small" id="mpWishMsg"></p></div>
 <div id="mpLeadWrap"><h3>回復担当</h3><p class="small">作戦タイムで回復操作を行う担当です（ゲーム中の回復担当と連動します）。変更はホストのみ。</p>
@@ -15777,10 +16061,13 @@ try{ if("serviceWorker" in navigator){ window.addEventListener("load",function()
 <button type="button" id="mpReturnBtn" class="gold" style="display:none" onclick="MpBattle.requestReturn()">復帰する（自分の操作に戻る）</button>
 </div>
 <div id="mpPropWrap" style="margin-top:8px;border-top:1px solid #5a4d2a;padding-top:8px">
+<button type="button" class="sub" id="mpPropToggleBtn" onclick="MpBattle.togglePropPanel()">全体指示の提案を開く</button>
+<div id="mpPropBody" style="display:none;margin-top:6px">
 <span class="small">全体指示の変更提案</span>
 <select id="mpPropGlobal"><option value="free">おまかせ（個別方針に従う）</option><option value="allout">全力で攻撃（SPスキルも使う）</option><option value="hponly">HPコストの攻撃のみ</option><option value="hpnormal">HPコストの攻撃と通常攻撃</option><option value="normal">通常攻撃のみ</option><option value="item">アイテムで支援</option></select>
 <button type="button" class="sub" id="mpPropBtn" onclick="MpBattle.proposeGlobal()">提案する</button>
 <div id="mpVotePanel" style="display:none;margin-top:6px"></div>
+</div>
 </div>
 </div>
 
@@ -15833,6 +16120,14 @@ try{ if("serviceWorker" in navigator){ window.addEventListener("load",function()
 <div id="mpConsentList"></div>
 <p><button type="button" id="mpConsentYesBtn" onclick="MpFlow.answerConsent(true)">同意する</button>
 <button type="button" class="sub" id="mpConsentNoBtn" onclick="MpFlow.answerConsent(false)">同意しない</button></p>
+</div></div>
+
+<!-- ローカル確認（ゲーム内ウィンドウに統一） -->
+<div id="mpLocalConfirmModal" style="display:none" class="epmodal"><div class="card">
+<h3 style="margin-top:0">確認</h3>
+<p id="mpLocalConfirmText"></p>
+<p><button type="button" id="mpLocalConfirmYesBtn" onclick="Mp.answerLocalConfirm(true)">はい</button>
+<button type="button" class="sub" onclick="Mp.answerLocalConfirm(false)">やめる</button></p>
 </div></div>
 
 <!-- お知らせ（満員など） -->
