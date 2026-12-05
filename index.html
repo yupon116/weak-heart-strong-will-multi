@@ -13057,7 +13057,7 @@ function applyDebug(lv) {
    - トランスポートは抽象化（PeerJS Cloud / ローカルループバック差し替え可）。
    - シングルプレイ側の既存コードには触れない（入口ボタンと本節の追加のみ）。
    ============================================================ */
-const MP_VERSION = "mp-1.8.0";
+const MP_VERSION = "mp-1.9.0";
 const MP_SPEC_MAX = 10; // 見学者の上限（荒らし・負荷対策／2026-12-04ユーザー指定）
 window.MP_VERSION = MP_VERSION;
 const MP_PEER_PREFIX = "whmp1-";
@@ -15125,6 +15125,10 @@ const MpBattle = {
       if (Mp.role === "host" && MpBattle.hostActive) MpBattle._consultOpenedAt = Date.now();
       // イレギュラー行動時の作戦会議かどうか（ラウンド開始・行動前相談は対象外）
       const isIrr = !!reason && reason.indexOf("ラウンド開始") !== 0 && reason.indexOf("行動前") !== 0;
+      // ラウンド開始時の作戦会議も全員確認制（mp-1.9.0）。行動前の相談（本人が開くもの）は対象外
+      const isRound = !!reason && reason.indexOf("ラウンド開始") === 0;
+      const needConfirm = isIrr || isRound;
+      const confirmKind = isRound ? "round" : "irr";
       MpBattle._consultReason = reason || "";
       MpBattle._consultIrr = isIrr;
       // 作戦会議の委譲（mp-1.4.0）：次に行動するのがゲスト担当キャラなら、会議はそのゲストの画面で開き、
@@ -15140,7 +15144,7 @@ const MpBattle = {
           MpBattle._wrapConsultResumeBroadcast();
           MpBattle.sendSnapshot();
           Mp._hostSend(op.member.id, { t: "consultOpen", reason, ho: op.ho, operator: true });
-          if (isIrr) MpBattle._irrStart(true);
+          if (needConfirm) MpBattle._irrStart(true, confirmKind);
           // 担当者以外の参加者にも会議画面を「閲覧用」で開く：自分の庇う設定だけは本人の画面で変更できるようにするため
           MpBattle._sendViewConsult(reason, op.member.id);
           MpBattle.renderBar();
@@ -15153,7 +15157,7 @@ const MpBattle = {
       if (!self && Mp.role === "host" && MpBattle.hostActive && Mp.phase === "game") {
         MpBattle._wrapConsultResumeBroadcast();
         MpBattle._sendViewConsult(reason, null);
-        if (isIrr) MpBattle._irrStart(false);
+        if (needConfirm) MpBattle._irrStart(false, confirmKind);
       }
     };
     // 「行動前に相談する」は押した本人の画面で開くものなので、委譲の対象にしない
@@ -15417,13 +15421,22 @@ const MpBattle = {
     const hos = (typeof battleMembers === "function" && typeof S !== "undefined" && S) ? new Set(battleMembers().map((c) => c.ho)) : null;
     return Mp.members.filter((m) => m.state === "on" && !m.spectator && m.ho > 0 && !m.npcTakeover && (!hos || hos.has(m.ho)));
   },
-  _irrStart(delegated) {
+  _irrStart(delegated, kind) {
     if (Mp.role !== "host" || !this.hostActive) return;
     const mem = this._irrMembers();
     if (mem.length <= 1) return; // 人間の参加者がホストだけなら従来どおり
     const limit = (Mp.settings && Mp.settings.battleTimerSec) || 60;
-    this._irr = { oks: {}, deadline: Date.now() + limit * 1000, delegated: !!delegated };
-    Mp._hostBroadcast({ t: "irrState", oks: {}, deadline: this._irr.deadline });
+    // 会議ごとに確認状態を必ず新規作成する（前の会議の確認・無効化状態を持ち越さない）
+    this._irr = { oks: {}, deadline: Date.now() + limit * 1000, delegated: !!delegated, kind: kind || "irr" };
+    Mp._hostBroadcast({ t: "irrState", oks: {}, deadline: this._irr.deadline, kind: this._irr.kind });
+    this._renderIrrChecks();
+    this.renderBar();
+  },
+  // 全員確認が完了しないまま会議が閉じられた場合（担当者の切断・自動クローズ等）に、確認状態を残さない
+  _irrCancel() {
+    if (!this._irr) return;
+    this._irr = null;
+    Mp._hostBroadcast({ t: "irrDone" });
     this._renderIrrChecks();
     this.renderBar();
   },
@@ -15473,8 +15486,9 @@ const MpBattle = {
     if (!active) { if (box) box.remove(); return; }
     if (!box) { box = document.createElement("div"); box.id = "mpIrrChecks"; box.className = "small"; box.style.marginTop = "6px"; const rb = $("resumeBtn"); if (rb && rb.parentNode) rb.parentNode.appendChild(box); else card.appendChild(box); }
     const oks = (this._irr && this._irr.oks) || (this._irrGuestOks || {});
+    const kind = (this._irr && this._irr.kind) || this._irrGuestKind || "irr";
     const mem = Mp.members.filter((m) => m.state === "on" && !m.spectator && m.ho > 0);
-    box.innerHTML = "イレギュラー対応の確認：" + mem.map((m) => `${oks[m.id] ? "☑" : "☐"} ${m.name}（HO${m.ho}）`).join("　");
+    box.innerHTML = (kind === "round" ? "ラウンド開始の確認：" : "イレギュラー対応の確認：") + mem.map((m) => `${oks[m.id] ? "☑" : "☐"} ${m.name}（HO${m.ho}）`).join("　");
   },
   irrConfirm() {
     // 左上バー等からの確認（委譲先のホストなど、会議が自分の画面に無い人の確認用）
@@ -15487,6 +15501,7 @@ const MpBattle = {
   _finishDelegatedConsult() {
     if (!this._consultDelegated) return;
     this._consultDelegated = null;
+    if (this._irr) this._irrCancel(); // 全員確認の完了以外で会議が終わる場合は、確認状態を次の会議へ持ち越さない
     if (typeof consultResume !== "undefined" && consultResume) {
       const r = consultResume; consultResume = null; r();
     }
@@ -15495,6 +15510,7 @@ const MpBattle = {
   // 作戦会議が開いたまま止まっている場合は、自動で閉じて戦闘の進行を再開する（NPC化時の停滞対策）
   autoCloseConsult() {
     if (Mp.role !== "host") return;
+    if (this._irr) this._irrCancel();
     const cc = $("consultCard");
     if (cc && !cc.classList.contains("hidden") && typeof consultResume !== "undefined" && consultResume) {
       const r = consultResume; consultResume = null; r();
@@ -15593,15 +15609,16 @@ const MpBattle = {
       }
     } else if (msg.t === "consultDone") {
       // 委譲した作戦会議の完了通知：ホスト側の consultResume を進める
-      if (this._irr) { this._irrOk(m.id); return; }
       if (this._consultDelegated && this._consultDelegated.member === m) {
         // E3: 委譲先が会議で決めた内容を、ホスト側の会議フォーム（全体指示・狙い方・狙う敵・各キャラの方針）へ反映してから進める。
         // これをしないと、ホスト側フォームの古い値で上書きされ、会議の決定が全体指示に反映されなかった
+        // 全員確認中（_irr）でも、担当者の決定内容は先に反映しておく（確認がそろった時点でホスト側フォームの値で進むため）
         const setV = (id, v) => { const el = $(id); if (el && v != null) el.value = String(v); };
         setV("globalSel", msg.global); setV("focusModeSel", msg.focusMode); setV("focusSel", msg.focus);
         if (msg.plans) for (const ho of Object.keys(msg.plans)) setV("plan_" + ho, msg.plans[ho]);
+        if (this._irr) { this._irrOk(m.id); return; }
         this._finishDelegatedConsult();
-      }
+      } else if (this._irr) { this._irrOk(m.id); return; }
     } else if (msg.t === "irrOk") {
       if (this._irr) this._irrOk(m.id);
     } else if (msg.t === "propose") {
@@ -15678,7 +15695,7 @@ const MpBattle = {
       this._snapTO = null;
       if (!this.hostActive) return;
       this.sendSnapshot();
-      if (S.over) { this.hostActive = false; Mp._hostBroadcast({ t: "battleEnd" }); }
+      if (S.over) { if (this._irr) this._irrCancel(); this.hostActive = false; Mp._hostBroadcast({ t: "battleEnd" }); }
     }, 120);
   },
   broadcastBattleStart() {
@@ -15732,11 +15749,11 @@ const MpBattle = {
         return true;
       }
       case "irrState": {
-        if (Mp.role === "guest") { this._irrGuest = true; this._irrGuestOks = msg.oks || {}; this._renderIrrChecks(); this.renderBar(); }
+        if (Mp.role === "guest") { this._irrGuest = true; this._irrGuestOks = msg.oks || {}; this._irrGuestKind = msg.kind || "irr"; this._renderIrrChecks(); this.renderBar(); }
         return true;
       }
       case "irrDone": {
-        if (Mp.role === "guest") { this._irrGuest = false; this._irrGuestOks = {}; this._renderIrrChecks(); this._resetResumeBtn(); if (this._consultView) { this._consultView = false; const cc = $("consultCard"); if (cc) cc.classList.add("hidden"); } this.renderBar(); }
+        if (Mp.role === "guest") { this._irrGuest = false; this._irrGuestOks = {}; this._irrGuestKind = null; this._renderIrrChecks(); this._resetResumeBtn(); if (this._consultView) { this._consultView = false; const cc = $("consultCard"); if (cc) cc.classList.add("hidden"); } this.renderBar(); }
         return true;
       }
       case "consultClose": {
@@ -17609,6 +17626,8 @@ window.addEventListener("load", () => { try { if (window.MpFlow) MpFlow.updateRe
 window.addEventListener("load", () => { try { if (window.MpFlow) MpFlow.updateResumeBtn(); } catch (e) {} });
 
 window.addEventListener("load", () => { try { if (window.MpFlow) MpFlow.updateResumeBtn(); } catch (e) {} });
+
+window.addEventListener("load", () => { try { if (window.MpFlow) MpFlow.updateResumeBtn(); } catch (e) {} });
 </script>
 <script>/* PWA: サービスワーカー登録（未配置・file://・検証環境では無害に失敗する） */
 try{ if("serviceWorker" in navigator){ window.addEventListener("load",function(){ try{ navigator.serviceWorker.register("sw.js").catch(function(){}); }catch(e){} }); } }catch(e){}
@@ -17840,6 +17859,7 @@ try{ if("serviceWorker" in navigator){ window.addEventListener("load",function()
 <p><label><input type="checkbox" id="mpSetChatSoundChk" onchange="Mp.setChatSound(this.checked)"> チャットの通知音</label>
 <label><input type="checkbox" id="mpSetChatSendSoundChk" onchange="Mp.setChatSendSound(this.checked)"> チャットの送信音</label></p>
 <p>セーブの受け取り方法 <select id="mpSettingsSaveRecv" onchange="MpFlow.setSaveRecv(this.value)"><option value="ask">毎回確認</option><option value="auto">自動で受け取る</option><option value="never">受け取らない</option></select></p>
+<p class="small" id="mpSetSaveRecvNote">物語の節目で自動保存されるオートセーブの配布も、この受け取り方法に従います。</p>
 <p><button class="sub" type="button" onclick="MpFlow.openSaveModal()">セーブ管理を開く</button> <button class="sub" type="button" id="mpSetSaveBtn" onclick="MpFlow.settingsSave()">セーブ</button></p>
 <p><button class="sub" type="button" id="mpSetHandoverBtn" onclick="MpFlow.closeSettings();MpFlow.requestHandover()">ホスト交代を頼む</button></p>
 <p>通報 <select id="mpSetKickSel"></select> <button class="sub" type="button" id="mpSetKickBtn" onclick="MpFlow.settingsKick()">通報して退出させる</button></p>
@@ -17864,6 +17884,7 @@ try{ if("serviceWorker" in navigator){ window.addEventListener("load",function()
 <p class="small" id="mpSavePickNote" style="display:none;color:#e8cf7a">全員の承認が完了しました。保存先の枠を選んでください。</p>
 <div id="mpSaveList"></div>
 <p class="small">メモが名前代わりになります。各セーブには進行度と参加メンバー（名前とHO）が記録されます。</p>
+<p class="small">オートセーブは、物語の節目となる戦闘が終わった後に自動で保存される専用枠です（手動セーブの枠とは別で、新しい節目で上書きされます）。参加者への配布は、各参加者の「セーブの受け取り方法」の設定に従います。</p>
 <p><button type="button" class="sub" id="mpPurgeFinishedBtn" onclick="MpFlow.purgeFinished()">終了したセーブをまとめて消す</button>
 <button type="button" class="sub" onclick="MpFlow.closeSaveModal()">閉じる</button></p>
 </div></div>
@@ -17914,14 +17935,14 @@ try{ if("serviceWorker" in navigator){ window.addEventListener("load",function()
 <div id="mpHelpModal" style="display:none" class="epmodal"><div class="card" style="max-width:640px;max-height:88vh;overflow-y:auto">
 <h3 style="margin-top:0">遊び方・画面の説明</h3>
 <div class="small" style="text-align:left;line-height:1.7">
-<p><b>■ ゲームの進み方</b><br>物語はホストが「進める」を押して進みます。戦闘が始まると、まず<b>作戦会議</b>が開きます。作戦会議で方針（各キャラの行動方針・庇う対象・全体指示など）を確認し、<b>「この方針で進める」ボタンを押してから</b>、自分の手番で行動を選ぶ流れです。敵のイレギュラー行動で途中に作戦会議が挟まることもあります。</p>
+<p><b>■ ゲームの進み方</b><br>物語はホストが「進める」を押して進みます。戦闘が始まると、まず<b>作戦会議</b>が開きます。作戦会議で方針（各キャラの行動方針・庇う対象・全体指示など）を確認し、<b>「この方針で進める」ボタンを押してから</b>、自分の手番で行動を選ぶ流れです。ラウンド開始時と、敵のイレギュラー行動で途中に挟まる作戦会議では、<b>参加者全員</b>が「この方針で進める」を押すと進みます（制限時間内に押さなかった参加者は、NPCが操作を引き継ぎます）。</p>
 <p><b>■ チャット（3種類）</b><br>画面右下の「チャット」ボタンから開きます。<b>メイン</b>は参加者全員の会話、<b>フリー</b>は自由な雑談用、<b>見学</b>は見学者も含めた会話です。見学者はメイン／フリーには書き込めません（見学タブは書き込めます）。「1d100」のような書き方でダイスも振れます。</p>
 <p><b>■ 左上のパネル（進行パネル）</b><br>現在の場面と回復担当、回復担当の指名ボタンと設定ボタンがあります。📋アイコンで開閉できます。セーブ・ホスト交代・通報は設定の中にあります。セーブはホストだけが行えます（参加者は押せません）。</p>
 <p><b>■ 右上の音量バー</b><br>BGMと効果音の音量・ミュートを調整します。この設定は端末ごとに効きます（他の人の音量は変わりません）。スピーカーボタンで畳めます。</p>
 <p><b>■ 見学</b><br>見学者はゲームの様子を見ることができます。ゲームの途中で「プレイヤーとして参加する」から参加を申請でき、ホストが承認すると空いているHOを引き継いで参加できます（HOは選ぶことも、ランダムにすることもできます）。</p>
 <p><b>■ 回復担当</b><br>作戦タイム（戦闘と戦闘の間）の回復操作は、ホストか、ホストが指名した「回復担当」の人だけが行えます。担当でない人は回復ボタンが押せません。オートリカバーの確認画面は担当の人の画面に出ます。</p>
 <p><b>■ 全体指示の提案</b><br>戦闘中は、全体指示・狙い方・庇うの割り込み・SP吸収について変更を提案できます。提案回数は、通常戦闘では1戦闘に1人1回、ボス戦・最終決戦では1ラウンドに1人1回です。全体指示そのものを直接変えられるのは作戦会議の操作担当者だけです。</p>
-<p><b>■ セーブと配布</b><br>ホストがセーブすると、参加者全員に承認画面が出ます。全員が承認すると、ホストが保存先の枠を選んでセーブが実行され、そのとき各参加者はセーブデータを受け取るかどうかを選べます。セーブの後は、そのまま続けるか、タイトルに戻るかを選べます。受け取ったセーブデータは、タイトルの「つづきから」で部屋を立て直したり、ホストが抜けたときの引き継ぎホストになるために使えます。ホストがタイトル画面へ戻ると、参加者も自動的に部屋から退出します。</p>
+<p><b>■ セーブと配布</b><br>ホストがセーブすると、参加者全員に承認画面が出ます。全員が承認すると、ホストが保存先の枠を選んでセーブが実行され、そのとき各参加者はセーブデータを受け取るかどうかを選べます。セーブの後は、そのまま続けるか、タイトルに戻るかを選べます。受け取ったセーブデータは、タイトルの「つづきから」で部屋を立て直したり、ホストが抜けたときの引き継ぎホストになるために使えます。ホストがタイトル画面へ戻ると、参加者も自動的に部屋から退出します。<br>また、物語の節目となる戦闘が終わった後には、承認なしで<b>オートセーブ</b>が自動的に行われます。オートセーブは手動セーブとは別の専用枠に保存されます（セーブ管理で確認でき、新しい節目で上書きされます）。参加者にも配布されますが、受け取るかどうかは各参加者の「セーブの受け取り方法」の設定に従います（「受け取らない」にしていると届きません）。</p>
 <p><b>■ つづきから</b><br>マルチプレイのセーブデータがあるときだけ、タイトルに「つづきから」が出ます。セーブを選んで部屋を作ると、元の参加者は同じHOでのみ入室でき、新しく来た人は空いているHOだけを選べます。全員の準備が完了すると、セーブした地点から再開します。再開した部屋では初期設定を変更できません。</p>
 <p><b>■ 探索者データの引き継ぎ</b><br>タイトルの「データの持ち運び」から、シングル版と互換の形で探索者データ（セーブ・プリセット等）を書き出し／読み込みできます。また、同じ端末・同じブラウザでは、探索者プリセット（プレイヤー用・NPC用）がシングル版とマルチ版で自動的に共有されます。</p>
 </div>
@@ -17949,6 +17970,7 @@ try{ if("serviceWorker" in navigator){ window.addEventListener("load",function()
 <p id="mpSaveConsentText"></p>
 <p><label><input type="checkbox" id="mpSaveRecvChk" checked> セーブデータを受け取る</label></p>
 <p class="small">受け取ったセーブデータは自分の端末に保存されます。タイトル画面の「つづきから」で、そのセーブを選んで自分がホストの部屋を立て直したり、ホストが抜けたときの引き継ぎホストとして再開したりできます。受け取らない場合は保存されません。</p>
+<p class="small">※物語の節目で行われるオートセーブは、この承認は不要で自動的に保存されます（参加者への配布は、各参加者の受け取り設定に従います）。</p>
 <p><button type="button" onclick="MpFlow.answerSaveApprove(true)">承認する</button>
 <button type="button" class="sub" onclick="MpFlow.answerSaveApprove(false)">拒否する</button></p>
 </div></div>
