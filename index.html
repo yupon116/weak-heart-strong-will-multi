@@ -234,6 +234,7 @@ img.trailer{width:100%;border-radius:8px;display:block}
 <div style="margin-top:8px">
 <button class="gold" type="button" id="presetSaveBtn" onclick="openPresetSave()">プリセットに保存</button>
 <button class="sub" type="button" id="presetLoadBtn" onclick="openPresetLoad()" style="display:none">プリセットを読み込む</button>
+<button class="sub" type="button" id="presetResetBtn" onclick="Mp.resetExplorerForm()">リセット</button>
 <span class="small" style="display:block;margin-top:4px">探索者の設定（能力値・技能値・立ち絵）を最大5人分まで保存して、次回から呼び出せます。プリセットはセーブデータとは別に保存されるので、セーブを消しても残ります。</span>
 </div>
 <div style="margin-top:10px">
@@ -6671,7 +6672,7 @@ function showPlayerAction(c) {
       }
       const frees = aliveEnemies().filter((e) => !e.analyzed && S.revealedSpecies && S.revealedSpecies[speciesKey(e)]);
       if (frees.length && !S.freeAn5Used && c.sp >= skillSpCost(c, { cost: { sp: 4 } }))
-        sh += `<div class="small">同種族のアナライズはターン消費なし（1ターンに1体）：${frees.map((e) => `<button class="sub" onclick="freeAnalyze5(${S.enemies.indexOf(e)})">無料アナライズ：${e.name}</button>`).join(" ")}</div>`;
+        sh += `<div class="small">同種族のアナライズはターン消費なし（1ターンに1体）：${frees.map((e) => `<button class="sub" onclick="freeAnalyze5(${S.enemies.indexOf(e)})">無料アナライズ：${e.name}</button>`).join(" ")} <b style="color:#d4af37">※「無料」はターン消費なしという意味で、コストSP4は通常通りかかります</b></div>`;
       const done = aliveEnemies().filter((e) => e.analyzed);
       if (done.length) sh += `<div class="small">分析済み：${done.map((e) => e.name).join("、")}</div>`;
     }
@@ -7031,7 +7032,7 @@ function skillDetailHtml() {
     3: "サードアイ：攻撃・スキルと組み合わせるトグル。命中率-20%（フォーカスコントロール所持時は-10%）になる代わりに、敵はその攻撃を回避できない。毎ターン選び直し",
     4: "オラクル：自分の戦闘ターンごとにゲージが+1たまる（最大10）。満タンで宣言すると、次の自分のターンに啓示（ランダムな効果）が発動する",
   };
-  const ho5Desc = "アナライズ（成功率70%・SP4：敵の種族情報を開示し、開示済みの種族には味方全員の回避2倍を重ねる）／オラクル（祈るとゲージが追加でたまる）／祈る／応急手当／アイテム／セーブプロテクト（習得後：判定不要で味方を庇い、ダメージを全額受ける。1戦闘3回まで）";
+  const ho5Desc = "アナライズ（成功率70%・SP4：敵の種族情報を開示し、開示済みの種族には味方全員の回避2倍を重ねる。<b>同種族への無料アナライズ（ターン消費なし）でも、コストSP4は通常通りかかります</b>）／オラクル（祈るとゲージが追加でたまる）／祈る／応急手当／アイテム／セーブプロテクト（習得後：判定不要で味方を庇い、ダメージを全額受ける。1戦闘3回まで）";
   const scopeTxt = (s) => (s.scope === "allEnemies" ? "敵全体" : s.scope === "allAllies" ? "味方全体" : s.kind === "heal" ? "味方1人" : "敵1体");
   const rows = [...S.party]
     .sort((a, b) => a.ho - b.ho)
@@ -13222,7 +13223,7 @@ function applyDebug(lv) {
    - トランスポートは抽象化（PeerJS Cloud / ローカルループバック差し替え可）。
    - シングルプレイ側の既存コードには触れない（入口ボタンと本節の追加のみ）。
    ============================================================ */
-const MP_VERSION = "mp-1.10.2";
+const MP_VERSION = "mp-1.10.3";
 const MP_SPEC_MAX = 10; // 見学者の上限（荒らし・負荷対策／2026-12-04ユーザー指定）
 window.MP_VERSION = MP_VERSION;
 const MP_PEER_PREFIX = "whmp1-";
@@ -13485,7 +13486,11 @@ const Mp = {
     this.syncEntryFields();
     if (window.SoundFX) SoundFX.play("select");
   },
-  openCreate() { if (!this.resumeEntry && window.MpFlow) { MpFlow._resumeLock = false; MpFlow._resumeMembers = null; } this.closeModals(); this.syncCreateForm(); this.entryChanged(); $("mpCreateModal").style.display = "flex"; if (window.SoundFX) SoundFX.play("select"); },
+  // 作成フォームを開く時点で、残っている再開状態は必ず掃除する。再開フロー（_startResumeNow）は
+  // openCreate の後に自前の再開状態をセットするので、この無条件の掃除と競合しない。
+  // 以前は「resumeEntryが無いときだけ消す」条件だったため、中断した再開の残りがあると掃除が二度と効かず、
+  // 通常の部屋にまで再開ロックが漏れて希望HOが押せなくなる詰みになっていた（mp-1.10.1／mp-1.10.3）
+  openCreate() { this.resumeEntry = null; if (window.MpFlow) { MpFlow._resumeLock = false; MpFlow._resumeMembers = null; } this.closeModals(); this.syncCreateForm(); this.entryChanged(); $("mpCreateModal").style.display = "flex"; if (window.SoundFX) SoundFX.play("select"); },
   openJoin(code) {
     this.closeModals();
     this._saveName();
@@ -13511,6 +13516,27 @@ const Mp = {
     if (typeof updatePresetLoadBtn === "function") updatePresetLoadBtn();
     this._applySetupLocks();
     const note = $("hoSelectNote"); if (note) note.textContent = "事前作成中：HOはまだ決められません。探索者を作って「プリセットに保存」しておき、ロビーでHOが決まったら読み込んでください。";
+  },
+  // 探索者作成フォームのリセット（「プリセットを読み込む」ボタンの隣）。入力途中の内容を初期状態へ戻す。
+  // 誤操作対策として、実行前にゲーム内ウィンドウで確認を挟む。ゲーム設定・NPC設定・立ち絵は対象外
+  resetExplorerForm() {
+    this.localConfirm("入力途中の探索者の内容を初期状態に戻しますか？", () => {
+      const scope = $("setup"); if (!scope) return;
+      const skip = (el) => el.closest && (el.closest("#gameSettingsBlock") || el.closest("#mpNpcSettingBlock") || el.closest("#hoGrid"));
+      scope.querySelectorAll("input, select, textarea").forEach((el) => {
+        if (skip(el) || el.type === "file" || el.type === "button" || el.type === "submit") return;
+        if (el.type === "checkbox" || el.type === "radio") el.checked = el.defaultChecked;
+        else if (el.tagName === "SELECT") { for (const o of el.options) o.selected = o.defaultSelected; }
+        else el.value = el.defaultValue;
+      });
+      // 作成モードの表示切り替えと、派生表示（db表示・カスタム武器・持ち込み）を初期状態に合わせる
+      const mr = document.querySelector('input[name="mode"][value="continue"]');
+      if (mr) { try { mr.dispatchEvent(new Event("change", { bubbles: true })); } catch (e) {} }
+      if (typeof updDbView === "function") updDbView();
+      if (typeof refreshCustomWeaponOptions === "function") refreshCustomWeaponOptions();
+      if (typeof refreshLoadout === "function") refreshLoadout();
+      if (window.SoundFX) SoundFX.play("cancel");
+    });
   },
   clearPreCreate() {
     if (!this._preCreate) return;
@@ -13605,6 +13631,11 @@ const Mp = {
       return;
     }
     this.banList = [];
+    // 部屋を跨いで残してはいけない部屋単位の状態は、新しい部屋の作成時に必ず初期化する
+    // （退出したメンバーのHO記憶はその部屋の中だけのもの。チャット履歴も新しい部屋では空から始める）
+    this._vacatedHo = {}; this._leftHos = {};
+    this.clearChat();
+    this._chatSeed = null;
     // 再開用のセーブを選んでいない通常作成では、再開ロックを必ず解除する（残留による詰みの多重防御）
     if (!this.resumeEntry && window.MpFlow) { MpFlow._resumeLock = false; MpFlow._resumeMembers = null; }
     this.role = "host"; this.phase = "lobby"; this.myId = "host"; this.spectator = false;
@@ -13895,6 +13926,7 @@ const Mp = {
         conn.id = off.id; conn._joined = true; off.state = "on";
         this._conns.set(off.id, conn);
         conn.send({ t: "joinResult", ok: true, id: off.id, rejoined: true });
+        this._sendChatSeed(conn);
         this._sysChat(name + " さんが再接続しました。");
         MpBattle.onMemberReturn(off);
         if (window.MpFlow) setTimeout(() => MpFlow.forceScene(), 300);
@@ -13948,6 +13980,7 @@ const Mp = {
     this.members.push(m);
     this._conns.set(m.id, conn);
     conn.send({ t: "joinResult", ok: true, id: m.id, midJoin: true, ho: free.ho });
+    this._sendChatSeed(conn);
     if (window.MpFlow) { conn.send({ t: "finishedSync", list: MpFlow.finishedList() }); conn.send({ t: "lead", id: MpFlow.leadId }); }
     // 切断でNPC化していたHOを引き継ぐ場合は、NPC扱いを解除して本人が操作できるようにする
     if (window.MpBattle && MpBattle.npcFlags[free.ho]) { MpBattle.npcFlags[free.ho] = false; this._hostBroadcast({ t: "npcOff", ho: free.ho, name: m.name }); }
@@ -13967,6 +14000,7 @@ const Mp = {
     this.members.push(m);
     this._conns.set(m.id, conn);
     conn.send({ t: "joinResult", ok: true, id: m.id, spectator: true });
+    this._sendChatSeed(conn);
     if (window.MpFlow) { conn.send({ t: "finishedSync", list: MpFlow.finishedList() }); conn.send({ t: "lead", id: MpFlow.leadId }); }
     this._sysChat(this._specAnon() ? "見学者が入りました。" : `${name} さんが見学しています。`);
     this._lobbySfx("joinSpec"); // A1: 新規「見学者」入室は参加者入室とは別の音で全員に知らせる
@@ -14077,6 +14111,7 @@ const Mp = {
     this.members.push(m);
     this._conns.set(m.id, conn);
     conn.send({ t: "joinResult", ok: true, id: m.id });
+    this._sendChatSeed(conn);
     if (window.MpFlow) conn.send({ t: "finishedSync", list: MpFlow.finishedList() });
     this._sysChat(m.name + " さんが参加しました。");
     this._lobbySfx("joinPlayer"); // A1: 新規「参加者」入室を全員に知らせる
@@ -14391,6 +14426,7 @@ const Mp = {
       // ボタンの再有効化は15秒クールダウン側に任せる（成功時はモーダルが閉じるのでそのままでよい）
       if (msg.ok) {
         this.myId = msg.id;
+        this.clearChat(); // 新しい部屋への参加では、前の部屋のチャット履歴を持ち込まない
         if (window.MpBattle) MpBattle.install();
         this.closeModals();
         if (msg.spectator) {
@@ -14467,6 +14503,9 @@ const Mp = {
       }
       this._applySpecChatGate();
       this._renderLobby();
+    } else if (msg.t === "chatHistory") {
+      // 再開した部屋：セーブ時点のチャット履歴をホストから受け取って復元する
+      this.restoreChat(msg.chat);
     } else if (msg.t === "chat") {
       this._addChat(msg);
     } else if (msg.t === "lobbySfx") {
@@ -14531,6 +14570,9 @@ const Mp = {
     if (window.Bgm) { try { Bgm.play("title"); } catch (e) {} }
     this.role = null; this.phase = "none"; this.members = []; this.pending = [];
     this.spectator = false; this._explorers = {}; this.hoLocked = false;
+    // 部屋を離れたらチャット履歴も消す（履歴は部屋＝セーブ単位で管理し、端末に部屋を跨いで残さない）
+    this.clearChat();
+    this._chatSeed = null;
     // 部屋を離れたら「つづきから再開」用の状態は必ず消す。残ると、次に通常の部屋を作ったときまで
     // 再開ロック（設定変更不可・元のHO以外は希望不可・確定/ダイス不可）が漏れて進行不能になる（mp-1.10.1）
     this.resumeEntry = null;
@@ -15126,10 +15168,8 @@ const Mp = {
     const msg = { t: "chat", from: "sys", name: "", ho: 0, text, ts: Date.now(), sys: true, ch: "main" };
     if (this.role === "host") this._hostBroadcast(msg); else this._addChat(msg);
   },
-  _addChat(msg) {
+  _renderChatMsg(msg) {
     const ch = ["main", "free", "spec"].includes(msg.ch) ? msg.ch : "main";
-    msg.ch = ch;
-    this.chat.push(msg);
     const log = $("mpChatLog-" + ch);
     if (log) {
       const div = document.createElement("div");
@@ -15142,11 +15182,40 @@ const Mp = {
       log.appendChild(div);
       log.scrollTop = log.scrollHeight;
     }
+  },
+  _addChat(msg) {
+    const ch = ["main", "free", "spec"].includes(msg.ch) ? msg.ch : "main";
+    msg.ch = ch;
+    this.chat.push(msg);
+    this._renderChatMsg(msg);
     if (!msg.sys && msg.from !== this.myId) {
       if (this.chatOpen) MpChatSound.play();
       else { MpChatSound.play(); const b = $("mpChatBadge"); if (b) b.style.display = ""; }
     }
   },
+  // チャット履歴は部屋ごとに管理する：新しい部屋（作成・参加とも）では必ず空から始める。
+  // 退出してタイトルへ戻った時点でも消すため、前の部屋のログが次の部屋へ残ることはない
+  clearChat() {
+    this.chat = [];
+    this._diceLog = [];
+    for (const ch of ["main", "free", "spec"]) { const log = $("mpChatLog-" + ch); if (log) log.innerHTML = ""; }
+    const b = $("mpChatBadge"); if (b) b.style.display = "none";
+  },
+  chatSnapshot() { try { return JSON.parse(JSON.stringify(this.chat || [])); } catch (e) { return []; } },
+  // セーブに保存されていたチャット履歴を復元する（復元自体では音・バッジは出さない）
+  restoreChat(list) {
+    this.clearChat();
+    if (!Array.isArray(list)) return;
+    for (const m of list) {
+      if (!m || typeof m.text !== "string") continue;
+      const msg = { t: "chat", from: m.from || "sys", name: m.name || "", ho: m.ho || 0, text: m.text, ts: m.ts || 0, sys: !!m.sys, ch: ["main", "free", "spec"].includes(m.ch) ? m.ch : "main" };
+      this.chat.push(msg);
+      this._renderChatMsg(msg);
+    }
+  },
+  // 入室してきた参加者・見学者へ、この部屋の現在までのチャット履歴を配る（履歴は部屋単位で管理するため、
+  // 新規の部屋では作成直後の数行だけ、再開した部屋ではセーブ時点の履歴＋再開後の分が届く）
+  _sendChatSeed(conn) { if (conn && this.chat && this.chat.length) { try { conn.send({ t: "chatHistory", chat: this.chatSnapshot() }); } catch (e) {} } },
   exportChat(kind) {
     if (!this.chat.length) { this.showNotice("チャットがまだありません。"); return; }
     const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -17411,6 +17480,9 @@ const MpFlow = {
       memo: memo || "", savedAt: Date.now(), sessionId: Mp.sessionId, seq: ++Mp.saveSeq,
       progress: this.progressText(),
       members: Mp.members.map((m) => ({ name: m.name, ho: m.ho })),
+      // チャット履歴は部屋＝セーブ単位で管理する：保存時点の履歴をセーブに紐づけ、再開時に読み込む
+      // （手動セーブ・節目のオートセーブ・ホスト交代の受け渡しは全てこの buildEntry を通る）
+      chat: Mp.chatSnapshot(),
       data,
     };
   },
@@ -17684,16 +17756,30 @@ const MpFlow = {
     if (!entry || this.isFinished(entry)) return;
     if (Mp.role) Mp.leave();
     this.closeSaveModal();
+    // 再開状態は「掃除してからセット」する。前回中断した再開の残りがあっても持ち越さない。
+    // 以前はセットした直後に部屋作成が中断されると（HO5確認のキャンセル等）、再開状態だけが残り、
+    // 次に通常の部屋を作ったときまで再開ロックが漏れて希望HOが押せなくなる詰みになっていた（mp-1.10.3）
+    Mp.resumeEntry = null; this._resumeLock = false; this._resumeMembers = null;
+    Mp.openCreate();
     Mp.resumeEntry = entry;
     this._resumeLock = true; // 再開した部屋では初期設定を変更できない
     this._resumeMembers = entry.members || []; // 元の参加者は同じHOでのみ入室可、新規は空きHOのみ
-    Mp.openCreate();
     // 再開用の部屋設定を流し込む
     const n = Math.max(2, Math.min(5, (entry.members || []).length || 2));
     $("mpSetMax").value = String(n);
     $("mpSetEntry").value = "free";
     $("mpSetHo5").checked = !!(entry.data && entry.data.globals && entry.data.globals.HO5);
-    await Mp.createRoom();
+    // つづきからの再開では、部屋作成時のHO5確認（「特殊スキルは使用できません」）は出さない
+    Mp._ho5Confirmed = true;
+    try { await Mp.createRoom(); } finally { Mp._ho5Confirmed = false; }
+    if (Mp.phase !== "lobby") {
+      // 部屋を作成できなかった場合は再開状態を残さない（残ると通常の部屋作成までロックが漏れる）
+      Mp.resumeEntry = null; this._resumeLock = false; this._resumeMembers = null; Mp._chatSeed = null;
+      return;
+    }
+    // セーブ時点のチャット履歴を復元する（参加者へは入室時に現在までの履歴として配られる）
+    Mp._chatSeed = Array.isArray(entry.chat) ? entry.chat : null;
+    if (Mp._chatSeed) Mp.restoreChat(Mp._chatSeed);
     const me = Mp.me();
     if (me) { const prev = (entry.members || []).find((x) => x.name === me.name); if (prev) { me.ho = prev.ho; Mp._hostPushState(); } }
     Mp._sysChat("セーブ持ち寄り再開の部屋です。メンバーが揃ったら開始してください（セーブ地点から再開します）。");
@@ -18063,7 +18149,7 @@ try{ if("serviceWorker" in navigator){ window.addEventListener("load",function()
 <label><input type="checkbox" id="mpChatSendSoundChk" onchange="Mp.setChatSendSound(this.checked)"> 送信音</label>
 <button class="sub" type="button" onclick="Mp.exportChat('txt')">TXTで保存</button>
 <button class="sub" type="button" onclick="Mp.exportChat('html')">HTMLで保存</button></p>
-<p class="small" style="margin:2px 0 0">チャットはこの端末に保存されません。残したい場合は書き出してください。</p>
+<p class="small" style="margin:2px 0 0">チャット履歴は部屋ごとに管理されます。セーブするとセーブデータに保存され、「つづきから」で再開したときに読み込まれます。書き出しもできます。</p>
 <p class="small" style="margin:2px 0 0">ダイス：「1d100」「2D6」のような書き方をすると結果が出ます（dは大文字・小文字どちらでも可）。括弧で括った式（例：(2d6+3)、(10+5)）は計算結果が出ます。ココフォリア等で使われる特殊なコマンド（CBRBなど）は使えません。</p>
 </div></div>
 <!-- 戦闘同期バー -->
