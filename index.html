@@ -237,7 +237,7 @@ img.trailer{width:100%;border-radius:8px;display:block}
 <span class="small" style="display:block;margin-top:4px">探索者の設定（能力値・技能値・立ち絵）を最大5人分まで保存して、次回から呼び出せます。プリセットはセーブデータとは別に保存されるので、セーブを消しても残ります。</span>
 </div>
 <div style="margin-top:10px">
-名前 <input id="pName" value="" placeholder="探索者の名前"> 職業 <input id="pJob" value="" placeholder="職業（任意）">
+名前 <input id="pName" value="" placeholder="探索者の名前"> 職業 <input id="pJob" value="" placeholder="職業（任意）"> 性別 <select id="pGender"><option value="男性">男性</option><option value="女性">女性</option><option value="その他・未設定" selected>その他・未設定</option></select>
 </div>
 <div id="continueForm" style="margin-top:8px">
 <b>能力値（手入力）</b><br>
@@ -259,10 +259,11 @@ img.trailer{width:100%;border-radius:8px;display:block}
 <label>頭突き <input class="stat-in" type="number" id="cs_HEAD" value="10" min="1" max="99"></label>
 <label>マーシャルアーツ <input class="stat-in" type="number" id="cs_MA" value="1" min="1" max="99"></label>
 <label>杖 <input class="stat-in" type="number" id="cs_CLUB" value="25" min="1" max="99"></label>
+<label>ナイフ <input class="stat-in" type="number" id="cs_KNIFE" value="25" min="1" max="99"></label>
 <button class="sub" type="button" id="csRandomBtn">ランダムで決める</button><br>
 <div style="margin-top:6px"><b>任意の戦闘技能</b><br>
 <label>名前 <input type="text" id="cx_NAME1" placeholder="技能名" style="width:110px"></label> <label>技能値 <input class="stat-in" type="number" id="cx_VAL1" value="50" min="1" max="99">%</label> <label>ダメージ <select id="cx_DN1"><option value="1" selected>1</option><option value="2">2</option></select>D<select id="cx_DS1"></select></label> <label><input type="checkbox" id="cx_DB1" checked> dbを加える</label><br><span class="small">「日本刀」「刀」という名前の技能は武器には増えず、木刀の技能値がその技能値に連動します。それ以外の名前の技能は、武器の持ち込みの選択肢に武器として追加されます（命中率は技能値、ダメージは設定したダイスで決まり、dbを加えるかどうかも選べます。ダメージの上限は2D10+dbです）。</span></div>
-<span class="small">メリケン・傘はこぶし技能、安全靴はキック技能、金属バットは杖技能で判定します。こぶし系はマーシャルアーツ成功で追加+1D3、キック系は追加+1D6。通常攻撃にはSTR+SIZから決まるダメージボーナス（db）が加わります。継続探索者はシートから取り込めます（杖技能は保管所の固定技能に無いため初期値25のままです）。</span></div>
+<span class="small">メリケン・傘はこぶし技能、安全靴はキック技能、金属バットは杖技能、ナイフはナイフ技能で判定します。こぶし系はマーシャルアーツ成功で追加+1D3、キック系は追加+1D6。通常攻撃にはSTR+SIZから決まるダメージボーナス（db）が加わります。継続探索者はシートから取り込めます（杖技能は保管所の固定技能に無いため初期値25のままです）。</span></div>
 <div id="importBox" style="margin-top:10px;border-top:1px dashed #555;padding-top:10px">
 <b>外部シートから取り込む</b>
 <div style="margin-top:6px">キャラクター保管所のURL <input id="sheetUrl" style="width:min(430px,90%)" placeholder="https://charasheet.vampire-blood.net/1234567">
@@ -273,7 +274,7 @@ img.trailer{width:100%;border-radius:8px;display:block}
 <p class="small">保管所はURLから直接取得します（直接取得→JSONPの2方式で試みます）。表示環境によっては外部通信が止められ両方とも失敗することがあります。その場合は保管所のキャラシURLの末尾に「.js」を付けたページ（例：https://charasheet.vampire-blood.net/1234567.js）を開いて全文をコピーし、貼り付け取り込みをご利用ください。いあきゃらはURLだけでは外部から取得できない仕様のため、いあきゃらの「出力」からコピーしたJSON／テキストを貼り付けてください。取り込んだ値は上の「能力値（手入力）」欄に反映され、そのまま直せます。</p></div>
 </div>
 <div id="simpleForm" class="hidden" style="margin-top:8px"></div>
-<div id="randomNote" class="hidden small" style="margin-top:8px">開始時に 2D6+6 ベース（8〜18・中央13）で生成し直します。気に入らなければ作り直せます。</div>
+<div id="randomNote" class="hidden small" style="margin-top:8px">開始時に 2D6+6 ベース（8〜18・中央13）で生成し直します。各能力値は初期値より上になるよう生成されます。気に入らなければ作り直せます。</div>
 </div>
 
 <div class="card"><h2>3. ペルソナ</h2>
@@ -284,9 +285,10 @@ img.trailer{width:100%;border-radius:8px;display:block}
 </div>
 
 <div class="card"><h2>立ち絵（任意）</h2>
-<p class="small">探索者の立ち絵を設定できます。設定しなくても、HOごとのデフォルト立ち絵が表示されます。画像はセーブデータと一緒に保存されます（はじめから始め直すと消えます。残したい場合は、下のプリセットに保存してください）。</p>
+<p class="small">探索者の立ち絵を設定できます。設定しなくても、HOごとのデフォルト立ち絵が表示されます。画像はセーブデータと一緒に保存されます（はじめから始め直すと消えます。残したい場合は、下のプリセットに保存してください）。立ち絵は<b>バストアップ推奨</b>です（顔から胸元までが収まる構図だと、会話や戦闘の表示できれいに収まります）。</p>
 <div id="ptPlayerHead"></div>
 <div id="ptPlayerSlots"></div>
+<div id="ptPersonaBox" style="margin-top:10px"></div>
 <div id="mpNpcSettingBlock" style="border-top:1px dashed #555;margin-top:12px;padding-top:10px">
 <b>NPCの設定</b><br>
 <label><input type="radio" name="npcPattern" value="A" checked> （A）プロトタイプの名前をそのまま使う</label><br>
@@ -298,7 +300,7 @@ img.trailer{width:100%;border-radius:8px;display:block}
 <span class="small" style="display:block;margin-top:4px">NPCの設定（名前・性別・立ち絵）を最大5件まで保存して、次回から呼び出せます。NPCプリセットはセーブデータとは別に保存されます。</span>
 </div>
 <div id="npcCustomRows"></div>
-<p class="small">名前は（A）の名前があらかじめ入っています。書き換えた名前・性別がゲーム開始時にNPCへ反映されます。立ち絵は、あなたの立ち絵と同じくセーブデータと一緒に保存されます。</p></div>
+<p class="small">名前は（A）の名前があらかじめ入っています。書き換えた名前・性別がゲーム開始時にNPCへ反映されます。立ち絵は、あなたの立ち絵と同じくセーブデータと一緒に保存されます。立ち絵の画像はバストアップ推奨です。</p></div>
 </div>
 <div id="mpPortraitSettingRow" style="display:none;border-top:1px dashed #555;margin-top:12px;padding-top:10px">
 <b>マルチプレイでの立ち絵の見せ方</b><br>
@@ -427,6 +429,7 @@ img.trailer{width:100%;border-radius:8px;display:block}
 
 <div class="card hidden" id="consultCard"><h2>作戦会議 ― 相談</h2>
 <div id="consultAlert"></div><div id="opinions"></div>
+<p class="small" style="margin:4px 0">※方針相談はNPC向けの選択です（NPCの方針・庇う対象をここで決めます）。プレイヤーが担当するキャラクターは、自分の手番に直接行動を選んでください。</p>
 <div class="grid" id="planForms"></div>
 <div style="margin-top:8px">全体の攻撃指示
 <select id="globalSel">
@@ -736,7 +739,7 @@ const HOS = [
 const WEAPONS = {
   meriken: { name: "メリケン", dmg: "1D3+1D3", skill: "punch", ma: "punch" },
   safeshoes: { name: "安全靴", dmg: "1D6+1", skill: "kick", ma: "kick" },
-  knife: { name: "ナイフ", dmg: "1D4", rate: 60 },
+  knife: { name: "ナイフ", dmg: "1D4", skill: "knife", rate: 60 },
   bokuto: { name: "木刀", dmg: "1D8", rate: 50 },
   blackjack: { name: "ブラックジャック", dmg: "1D8", rate: 40 },
   umbrella: { name: "傘", dmg: "1D3+1", skill: "punchclub" },
@@ -1404,7 +1407,7 @@ function attackRate(c) {
   const w = c.weapon;
   if (!w) return 50;
   if (w.skill === "punchclub") return Math.max(c.combat.punch, c.combat.club);
-  if (w.skill) return c.combat[w.skill];
+  if (w.skill) return c.combat[w.skill] != null ? c.combat[w.skill] : w.rate || 50; // 技能値が無い古いデータでは武器の固定値へフォールバック（ナイフ技能連動の追加対応）
   return w.rate;
 }
 
@@ -1518,7 +1521,7 @@ window.setZoom = (v) => {
 function makeChar(ho, isPlayer, stats, name, job, weaponKey, combat) {
   const hp = Math.ceil((stats.CON + stats.SIZ) / 2),
     mp = stats.POW;
-  const cb = { punch: 50, kick: 25, head: 10, martial: 1, club: 25 };
+  const cb = { punch: 50, kick: 25, head: 10, martial: 1, club: 25, knife: 25 };
   if (combat)
     for (const k of Object.keys(cb)) if (combat[k] != null && !isNaN(+combat[k])) cb[k] = clamp(+combat[k], 1, 99);
   const ch = {
@@ -1587,8 +1590,16 @@ function genNPCStats() {
 }
 
 function genPlayerRandom() {
-  const r = () => clamp(rnd(6) + rnd(6) + 6, 8, 18);
-  return { STR: r(), CON: r(), POW: r(), DEX: r(), APP: r(), SIZ: r(), INT: r(), EDU: r() };
+  // ランダム結果は各能力値の初期値（手入力欄の初期値）より上になるようにする（初期値より低くなることはない）
+  const DEF = { STR: 12, CON: 12, POW: 14, DEX: 13, APP: 12, SIZ: 12, INT: 12, EDU: 12 };
+  const r = (def) => {
+    let v = 0;
+    for (let i = 0; i < 30 && v <= def; i++) v = clamp(rnd(6) + rnd(6) + 6, 8, 18);
+    return v > def ? v : Math.min(18, def + 1);
+  };
+  const out = {};
+  for (const s of Object.keys(DEF)) out[s] = r(DEF[s]);
+  return out;
 }
 
 /* ================= セットアップUI ================= */
@@ -1651,6 +1662,15 @@ document.querySelectorAll('input[name="mode"]').forEach((r) =>
 );
 
 /* ================= 外部シート取り込み ================= */
+// 性別表記の正規化: 男・男性→「男性」、女・女性→「女性」、中性・それ以外・不明→「その他・未設定」。読み取れなければ null
+function normalizeGender(raw) {
+  if (raw == null) return null;
+  const s = String(raw).trim();
+  if (!s) return null;
+  if (/女性|女/.test(s)) return "女性";
+  if (/男性|男/.test(s)) return "男性";
+  return "その他・未設定";
+}
 function fillSheet(d, src) {
   const filled = [];
   if (d.name) {
@@ -1696,6 +1716,14 @@ function fillSheet(d, src) {
     $("cs_CLUB").value = d.club;
     filled.push("杖");
   }
+  if (d.knife != null) {
+    $("cs_KNIFE").value = d.knife;
+    filled.push("ナイフ");
+  }
+  if (d.gender) {
+    const gsel = $("pGender");
+    if (gsel) { gsel.value = d.gender; filled.push("性別"); }
+  }
   $("importStatus").textContent = filled.length
     ? `${src}から取り込みました：${filled.join("・")}（違っていたら手入力欄で直してください）`
     : `${src}から読み取れる項目が見つかりませんでした`;
@@ -1718,10 +1746,12 @@ function statsFromText(text) {
   if (a) d.aid = clamp(+a[1], 1, 99);
   const md = text.match(/医学[^0-9]{0,8}([0-9]{1,3})/);
   if (md) d.med = clamp(+md[1], 1, 99);
-  const cmb = [[/\u3053\u3076\u3057(?:\uff08\u30d1\u30f3\u30c1\uff09)?[^0-9]{0,8}([0-9]{1,3})/, "punch"], [/\u30ad\u30c3\u30af[^0-9]{0,8}([0-9]{1,3})/, "kick"], [/\u982d\u7a81\u304d[^0-9]{0,8}([0-9]{1,3})/, "head"], [/\u30de\u30fc\u30b7\u30e3\u30eb\u30fb\u30a2\u30fc\u30c4[^0-9]{0,8}([0-9]{1,3})/, "martial"], [/\u6756[^0-9]{0,8}([0-9]{1,3})/, "club"]];
+  const cmb = [[/\u3053\u3076\u3057(?:\uff08\u30d1\u30f3\u30c1\uff09)?[^0-9]{0,8}([0-9]{1,3})/, "punch"], [/\u30ad\u30c3\u30af[^0-9]{0,8}([0-9]{1,3})/, "kick"], [/\u982d\u7a81\u304d[^0-9]{0,8}([0-9]{1,3})/, "head"], [/\u30de\u30fc\u30b7\u30e3\u30eb\u30fb\u30a2\u30fc\u30c4[^0-9]{0,8}([0-9]{1,3})/, "martial"], [/\u6756[^0-9]{0,8}([0-9]{1,3})/, "club"], [/\u30ca\u30a4\u30d5[^0-9]{0,8}([0-9]{1,3})/, "knife"]];
   for (const pr of cmb) { const mm2 = text.match(pr[0]); if (mm2) d[pr[1]] = clamp(+mm2[1], 1, 99); }
   const j = text.match(/(?:職業)[:：\s]*([^\s\n,、]{1,24})/);
   if (j) d.job = j[1].trim();
+  const gx = text.match(/(?:性別)[:：\s]*([^\s\n,、]{1,10})/);
+  if (gx) { const g = normalizeGender(gx[1]); if (g) d.gender = g; }
   return d;
 }
 
@@ -1737,7 +1767,8 @@ function statsFromCcofolia(obj) {
     const v = grab(st);
     if (v != null && !isNaN(v)) d[st] = clamp(v, 3, 20);
   }
-  const skillLabels = { "\u5fdc\u6025\u624b\u5f53": "aid", "\u533b\u5b66": "med", "\u3053\u3076\u3057": "punch", "\u30d1\u30f3\u30c1": "punch", "\u3053\u3076\u3057\uff08\u30d1\u30f3\u30c1\uff09": "punch", "\u30ad\u30c3\u30af": "kick", "\u982d\u7a81\u304d": "head", "\u30de\u30fc\u30b7\u30e3\u30eb\u30a2\u30fc\u30c4": "martial", "\u30de\u30fc\u30b7\u30e3\u30eb\u30fb\u30a2\u30fc\u30c4": "martial", "\u6756": "club" };
+  const skillLabels = { "\u5fdc\u6025\u624b\u5f53": "aid", "\u533b\u5b66": "med", "\u3053\u3076\u3057": "punch", "\u30d1\u30f3\u30c1": "punch", "\u3053\u3076\u3057\uff08\u30d1\u30f3\u30c1\uff09": "punch", "\u30ad\u30c3\u30af": "kick", "\u982d\u7a81\u304d": "head", "\u30de\u30fc\u30b7\u30e3\u30eb\u30a2\u30fc\u30c4": "martial", "\u30de\u30fc\u30b7\u30e3\u30eb\u30fb\u30a2\u30fc\u30c4": "martial", "\u6756": "club", "\u30ca\u30a4\u30d5": "knife" };
+  { const gp = (data.params || []).find((x) => x.label === "\u6027\u5225"); const gr = data.gender != null ? data.gender : gp && isNaN(+gp.value) ? gp.value : null; const g = normalizeGender(gr); if (g) d.gender = g; }
   for (const lb of Object.keys(skillLabels)) { const v = grab(lb); if (v != null && !isNaN(v) && d[skillLabels[lb]] == null) d[skillLabels[lb]] = clamp(v, 1, 99); }
   if (data.commands) {
     const cmap = {
@@ -1749,6 +1780,7 @@ function statsFromCcofolia(obj) {
       マーシャルアーツ: "martial",
       "マーシャル・アーツ": "martial",
       杖: "club",
+      ナイフ: "knife",
     };
     const re2 = /CCB?<=([0-9]+)\s*【([^】]+)】/g;
     let m2;
@@ -1805,6 +1837,7 @@ function statsFromCharasheet(obj) {
   };
   d.name = pick("pc_name", "pcname", "name", "chara_name", "character_name") || undefined;
   d.job = pick("job", "job_name", "shokugyou", "pc_job", "occupation", "shuzoku") || undefined;
+  { const g = normalizeGender(pick("sex", "gender", "seibetsu", "gender_name", "pc_sex")); if (g) d.gender = g; }
   let any = false;
   for (const st of ["STR", "CON", "POW", "DEX", "APP", "SIZ", "INT", "EDU"]) {
     const v = pick(st.toLowerCase(), st.toLowerCase() + "_base");
@@ -1835,6 +1868,12 @@ function statsFromCharasheet(obj) {
   if (a && d.aid == null) d.aid = clamp(+a[1], 1, 99);
   const md = txt.match(/医学[^0-9]{0,10}([0-9]{1,3})/);
   if (md && d.med == null) d.med = clamp(+md[1], 1, 99);
+  const kf = txt.match(/ナイフ[^0-9]{0,10}([0-9]{1,3})/);
+  if (kf && d.knife == null) d.knife = clamp(+kf[1], 1, 99);
+  if (!d.gender) {
+    const gx2 = txt.match(/性別[^男女]{0,6}(女性|男性|女|男|中性)/);
+    if (gx2) { const g = normalizeGender(gx2[1]); if (g) d.gender = g; }
+  }
   if (d.name == null) {
     const t = statsFromText(txt);
     if (t.name) d.name = t.name;
@@ -1948,12 +1987,14 @@ $("importPasteBtn").addEventListener("click", () => {
 });
 
 $("csRandomBtn").addEventListener("click", () => {
+  // ランダム結果は各技能の初期値より上になる範囲で決める（初期値より低くなることはない）
   const R = (a, b) => a + rnd(b - a + 1) - 1;
-  $("cs_PUNCH").value = R(30, 70);
-  $("cs_KICK").value = R(15, 45);
-  $("cs_HEAD").value = R(5, 25);
-  $("cs_MA").value = R(1, 30);
-  $("cs_CLUB").value = R(15, 45);
+  $("cs_PUNCH").value = R(51, 70); // 初期値50より上
+  $("cs_KICK").value = R(26, 45); // 初期値25より上
+  $("cs_HEAD").value = R(11, 25); // 初期値10より上
+  $("cs_MA").value = R(2, 30); // 初期値1より上
+  $("cs_CLUB").value = R(26, 45); // 初期値25より上
+  $("cs_KNIFE").value = R(26, 45); // 初期値25より上
   refreshLoadout();
 });
 
@@ -2401,7 +2442,9 @@ $("startBtn").addEventListener("click", () => {
     head: +($("cs_HEAD").value || 10),
     martial: +($("cs_MA").value || 1),
     club: +($("cs_CLUB").value || 25),
+    knife: +($("cs_KNIFE").value || 25),
   });
+  player.gender = ($("pGender") || {}).value || "その他・未設定";
   if (hasWeapon && $("weaponSel").value === "bokuto" && cxw.katana)
     player.weapon = { ...player.weapon, rate: cxw.katana.val };
   player.unarmed = unarmedSelVal; // 武器を持ち込まない場合の戦闘技能（punch/kick/head）。武器持ち込み時は武器が優先され、この選択は通常攻撃に影響しない
@@ -2420,7 +2463,7 @@ $("startBtn").addEventListener("click", () => {
       NPC_NAMES[(selHO + i) % NPC_NAMES.length],
       "",
       h.id === 5 ? "fist" : i % 2 ? "bokuto" : "knife",
-      { punch: 50, kick: 25, head: 10, martial: 1 + rnd(9), club: 25 },
+      { punch: 50, kick: 25, head: 10, martial: 1 + rnd(9), club: 25, knife: 25 },
     );
     c.aid = 45 + rnd(20);
     c.med = 20 + rnd(30);
@@ -2456,6 +2499,7 @@ $("startBtn").addEventListener("click", () => {
     story: null,
     revealedSpecies: {},
     portraits: JSON.parse(JSON.stringify((Portraits.store && Portraits.store.byHo) || {})),
+    personaPortraits: JSON.parse(JSON.stringify((Portraits.personaStore && Portraits.personaStore.byHo) || {})),
   };
   // 庇う確認の既定は "auto"（S.guardPromptMode 未設定時）。プレイヤーがHO5でセーブプロテクトを習得した時だけ applySpGuardDefault() が "always" に切り替える
   applyRulesHtml();
@@ -2517,6 +2561,43 @@ const Portraits = (() => {
       `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="240" viewBox="0 0 200 240"><rect width="200" height="240" fill="#10182b"/><circle cx="100" cy="80" r="40" fill="#44507a"/><path d="M100 128c-44 0-74 26-80 66l-4 46h168l-4-46c-6-40-36-66-80-66z" fill="#44507a"/></svg>`,
     );
   let store = { byHo: {} };
+  /* ---- ペルソナ画像（HOごとに1枚。立ち絵と同じ考え方で登録する） ----
+     personaStore.byHo が登録置き場。デフォルト登録は localStorage の whPersonaDefaults に保存され、
+     起動時に personaStore へ読み込まれる（＝タイトル／事前設定で登録しておいたデフォルト）。
+     ゲーム開始時に S.personaPortraits へ取り込まれ、セーブデータと一緒に保存・復元される（周回に紐づく登録）。 */
+  const personaStore = { byHo: {} };
+  const PERSONA_DEF_KEY = "whPersonaDefaults";
+  function personaDefaults() {
+    try {
+      const d = JSON.parse(localStorage.getItem(PERSONA_DEF_KEY) || "{}");
+      return d && typeof d === "object" ? d : {};
+    } catch (e) {
+      return {};
+    }
+  }
+  {
+    const d = personaDefaults();
+    for (const k of Object.keys(d)) if (typeof d[k] === "string" && d[k]) personaStore.byHo[k] = d[k];
+  }
+  function personaSrc(c) {
+    if (!c || !c.ho) return null;
+    try {
+      if (typeof S !== "undefined" && S && S.personaPortraits && S.personaPortraits[c.ho]) return S.personaPortraits[c.ho];
+    } catch (e) {}
+    return personaStore.byHo[c.ho] || null;
+  }
+  function setPersona(ho, url) {
+    if (url) personaStore.byHo[ho] = url;
+    else delete personaStore.byHo[ho];
+  }
+  function savePersonaDefault(ho) {
+    const d = personaDefaults();
+    if (personaStore.byHo[ho]) d[ho] = personaStore.byHo[ho];
+    else delete d[ho];
+    try {
+      localStorage.setItem(PERSONA_DEF_KEY, JSON.stringify(d));
+    } catch (e) {}
+  }
   function persist() {
     // セーブデータに紐づけて保存するモデルでは、立ち絵単独の永続化は行わない（開始時に S.portraits へ取り込まれる）
     return true;
@@ -2546,7 +2627,11 @@ const Portraits = (() => {
       if (pu && (pu[state] === cand || pu.normal === cand)) cand = null;
     }
     if (cand) return cand;
-    if (c.isPlayer) return SILHOUETTE; // プレイヤーは立ち絵未設定ならシルエットにする（ユーザー指定）。NPCは従来通りデフォルト絵
+    if (c.isPlayer) {
+      // 性別が女性の探索者は、立ち絵未設定時のシルエットも女性用（ロングヘア版）にする（物語・戦闘の表示に性別を反映）
+      try { if (c.gender === "女性" && typeof STORY_SIL_F !== "undefined") return STORY_SIL_F; } catch (e) {}
+      return SILHOUETTE; // プレイヤーは立ち絵未設定ならシルエットにする（ユーザー指定）。NPCは従来通りデフォルト絵
+    }
     return `portraits/ho${ho}-default.png`;
   }
   function stateFor(c) {
@@ -2767,8 +2852,18 @@ const Portraits = (() => {
     const hd = $("ptPlayerHead");
     if (hd)
       hd.innerHTML =
-        `<b>あなたの立ち絵（${selHO ? `HO${dispHo}用` : "HO未選択"}）</b><br><span class="small">立ち絵はセーブデータと一緒に保存されます。通常だけでも大丈夫です（笑顔・真剣は会話等の演出用、負傷・戦闘不能が無い場合は通常画像に色調フィルタをかけて代用します）。</span>` +
+        `<b>あなたの立ち絵（${selHO ? `HO${dispHo}用` : "HO未選択"}）</b><br><span class="small">立ち絵はセーブデータと一緒に保存されます。通常だけでも大丈夫です（笑顔・真剣は会話等の演出用、負傷・戦闘不能が無い場合は通常画像に色調フィルタをかけて代用します）。画像はバストアップ推奨です。</span>` +
         (selHO ? "" : `<br><span class="small">※HOを選ぶまでは、立ち絵は仮置きされます。HOを選ぶと、そのHOの立ち絵として反映されます。</span>`);
+    const pb = $("ptPersonaBox");
+    if (pb) {
+      const cur = personaStore.byHo[dispHo] || "";
+      const isDef = personaDefaults()[dispHo] === cur && !!cur;
+      pb.innerHTML =
+        `<b>あなたのペルソナ画像（${selHO ? `HO${dispHo}用` : "HO未選択"}）</b><br><span class="small">ペルソナの画像を登録すると、覚醒シーンなどでペルソナが登場する場面に表示されます。登録しなくても従来通り表示されます。立ち絵と同じく、ゲーム開始時に取り込まれてセーブデータと一緒に保存されます。</span><br>` +
+        (cur ? `<img src="${cur}" alt="" class="pt-prev" style="visibility:visible"><br>` : "") +
+        `<input type="file" accept="image/*" data-pers-file data-ho="${dispHo}"> <button type="button" class="sub" data-pers-clear data-ho="${dispHo}">消す</button> <button type="button" class="sub" data-pers-default data-ho="${dispHo}">デフォルトとして登録</button>` +
+        (isDef ? `<span class="small">（デフォルト登録済み：次回以降のゲームでも自動で使われます）</span>` : `<span class="small">（「デフォルトとして登録」すると、この端末では次回以降も自動で使われます）</span>`);
+    }
     paintPreviews();
   }
   let npcDraft = {}; // ho -> {name, gender}（再構築で入力を失わないための下書き）
@@ -2822,6 +2917,11 @@ const Portraits = (() => {
       if (from && Object.keys(from).length && (!to || !Object.keys(to).length)) {
         store.byHo[disp] = from;
         delete store.byHo[lastDispHo];
+      }
+      // ペルソナ画像も立ち絵と同じく、表示先が空なら仮置きを持ち運ぶ
+      if (personaStore.byHo[lastDispHo] && !personaStore.byHo[disp]) {
+        personaStore.byHo[disp] = personaStore.byHo[lastDispHo];
+        delete personaStore.byHo[lastDispHo];
       }
       lastDispHo = disp;
     }
@@ -2881,12 +2981,35 @@ const Portraits = (() => {
   document.addEventListener("change", (e) => {
     const t = e.target;
     if (t && t.matches && t.matches("input[data-pt-file]")) onFileChosen(t);
+    if (t && t.matches && t.matches("input[data-pers-file]")) {
+      const f = t.files && t.files[0];
+      if (f)
+        processFile(f, (url) => {
+          if (url) {
+            setPersona(+t.dataset.ho, url);
+            buildPlayerSlots();
+          }
+          try {
+            t.value = "";
+          } catch (e2) {}
+        });
+    }
   });
   document.addEventListener("click", (e) => {
     const t = e.target;
     if (t && t.closest) {
       const b = t.closest("[data-pt-clear]");
       if (b) clearPortrait(+b.dataset.ho, b.dataset.state);
+      const pc = t.closest("[data-pers-clear]");
+      if (pc) {
+        setPersona(+pc.dataset.ho, null);
+        buildPlayerSlots();
+      }
+      const pd = t.closest("[data-pers-default]");
+      if (pd) {
+        savePersonaDefault(+pd.dataset.ho);
+        buildPlayerSlots();
+      }
     }
   });
   buildPlayerSlots();
@@ -2908,6 +3031,11 @@ const Portraits = (() => {
     setPortrait,
     clearPortrait,
     store,
+    personaStore,
+    personaSrc,
+    setPersona,
+    savePersonaDefault,
+    personaDefaults,
   };
 })();
 window.Portraits = Portraits;
@@ -3995,6 +4123,7 @@ function capturePreset() {
     portraitHo,
     name: $("pName").value || "",
     job: $("pJob").value || "",
+    gender: ($("pGender") || {}).value || "その他・未設定",
     stats,
     aid: clamp(+$("st_AID").value || 30, 1, 99),
     med: clamp(+$("st_MED").value || 5, 1, 99),
@@ -4004,6 +4133,7 @@ function capturePreset() {
       head: clamp(+$("cs_HEAD").value || 10, 1, 99),
       martial: clamp(+$("cs_MA").value || 1, 1, 99),
       club: clamp(+$("cs_CLUB").value || 25, 1, 99),
+      knife: clamp(+$("cs_KNIFE").value || 25, 1, 99),
     },
     custom: cxName
       ? {
@@ -4025,6 +4155,7 @@ function applyPreset(p) {
   }
   $("pName").value = p.name || "";
   $("pJob").value = p.job || "";
+  { const pg = $("pGender"); if (pg && p.gender) pg.value = p.gender; }
   for (const st of STATS) if (p.stats && p.stats[st] != null) $("st_" + st).value = p.stats[st];
   $("st_AID").value = p.aid != null ? p.aid : 30;
   $("st_MED").value = p.med != null ? p.med : 5;
@@ -4035,6 +4166,7 @@ function applyPreset(p) {
   $("cs_HEAD").value = cb.head != null ? cb.head : 10;
   $("cs_MA").value = cb.martial != null ? cb.martial : 1;
   $("cs_CLUB").value = cb.club != null ? cb.club : 25;
+  $("cs_KNIFE").value = cb.knife != null ? cb.knife : 25;
   refreshLoadout();
   const cx = p.custom;
   $("cx_NAME1").value = cx ? cx.name : "";
@@ -4873,7 +5005,7 @@ function renderMap() {
       return `<div class="party"><b>${c.name}</b> <span class="small">HO${c.ho}</span><br><span ${danger ? `style="color:#ff4040;font-weight:800"` : low ? `style="color:#e67e22;font-weight:bold"` : ""}>HP ${c.hp}/${c.hpMax}${danger ? "（危険）" : low ? "（要注意）" : ""}</span>${bar(c.hp, c.hpMax, danger ? "hp-danger" : "", danger ? "#ff2d2d" : low ? "#e67e22" : "")} SP ${c.sp}/${c.spMax}${bar(c.sp, c.spMax, "sp")}${oracleUser(c) ? `<br>オラクル ${gaugeOf(c)}/10${bar(gaugeOf(c), 10, "oracle")}` : ""}${passiveSlotsHtml(c, true)}</div>`;
     })
     .join("")}</div>
-<p class="small" style="margin:6px 0 0">所持品：傷薬×${S.inv.potion}／ソウルドロップ×${S.inv.soul}／応急キット×${S.inv.kit}（回復 残り${S.kitLeft}回）／緊急傷薬×${S.inv.emergency}</p>`;
+<p class="small" style="margin:6px 0 0">所持品：傷薬×${S.inv.potion}（HP30回復）／ソウルドロップ×${S.inv.soul}（SP20回復）／応急キット×${S.inv.kit}（回復 残り${S.kitLeft}回）／緊急傷薬×${S.inv.emergency}（全体HP30回復）</p>`;
   let html = "";
   for (const f of [1, 2, 3]) {
     html += `<h3>${f}階</h3><div class="grid">`;
@@ -4953,7 +5085,7 @@ const RULES_HTML = `<ul style="text-align:left;font-size:14px;line-height:1.9;ma
 <li>ファンブル：出目96以上で攻撃は失敗し、転倒します。転倒中は回避できず、自分のターンに起き上がります。</li>
 <li>全体攻撃は、命中とダメージを全体で1回だけ判定します（回避は対象ごとに個別）。</li>
 <li>庇う：味方への単体攻撃を、DEX×5の判定に成功すると代わりに受けることができます。</li>
-<li>HPが0になるとダウンします。アルディラ内では戦闘後にHP1で復活しますが、最終決戦では死亡します。</li>
+<li>HPが0になるとダウンします。アルディラ内では戦闘後にHP1で復活します。</li>
 <li>回復技能（ディアなど）は成功率99%。出目5以下で回復量2倍、出目100で失敗します（失敗してもSPは消費します）。</li>
 <li>チュートリアル戦では、HPが0になってもHP1で踏みとどまります。</li>
 </ul>`;
@@ -6427,10 +6559,10 @@ function showPlayerAction(c) {
   const grp = (label, inner) => `<div class="cmdgroup"><div class="cmdlabel">${label}</div>${inner}</div>`;
   const btns = [];
   if (!(window.ho5On() && c.ho === 5))
-    btns.push(grp("ATTACK／攻撃", `<button data-act="weapon">通常攻撃（${c.weapon.name} ${c.fight}%）</button>`)); // HO5に通常攻撃はない
+    btns.push(grp("ATTACK／攻撃", `<button data-act="weapon">通常攻撃（${c.weapon.name} ${c.fight}%／${normalDmgExpr(c)}）</button>`)); // HO5に通常攻撃はない。通常攻撃もスキルと同じ形式（命中率／ダメージ）で表記する
   let sk = "";
   for (const s of c.skills) {
-    const cost = s.cost.hp ? `HP${skillHpCost(c, s)}` : `SP${skillSpCost(c, s)}`;
+    const cost = s.cost.hp ? `コストHP${skillHpCost(c, s)}` : `コストSP${skillSpCost(c, s)}`;
     const cant = (s.cost.hp && c.hp <= skillHpCost(c, s)) || (s.cost.sp && c.sp < skillSpCost(c, s));
     const scopeTxt =
       s.kind === "heal"
@@ -6476,7 +6608,7 @@ function showPlayerAction(c) {
         const boosted =
           (n.indexOf("ハマ") >= 0 && c.funSkills.includes("ハマブースター")) ||
           (n.indexOf("ムド") >= 0 && c.funSkills.includes("ムドブースター"));
-        label = `${n}（SP${d.sp}／${d.scope === "allEnemies" ? "敵全体" : "敵一体"}・即死${22 + (boosted ? 8 : 0)}%${d.scope === "allEnemies" ? "・一体ずつ判定" : ""}）`;
+        label = `${n}（コストSP${d.sp}／${d.scope === "allEnemies" ? "敵全体" : "敵一体"}・即死${22 + (boosted ? 8 : 0)}%${d.scope === "allEnemies" ? "・一体ずつ判定" : ""}）`;
       } else {
         const scopeTxt =
           d.kind === "field"
@@ -6490,7 +6622,7 @@ function showPlayerAction(c) {
                   : d.kind === "buff"
                     ? "味方一人"
                     : "敵一体";
-        label = `${n}（99%／SP${d.sp}／${scopeTxt}・${FUN_BRIEF[n] || ""}）`;
+        label = `${n}（99%／コストSP${d.sp}／${scopeTxt}・${FUN_BRIEF[n] || ""}）`;
       }
       fu += `<button data-act="fun:${n}" data-fun="1" ${c.sp < d.sp ? "disabled" : ""}>${label}</button>`;
     }
@@ -6921,7 +7053,7 @@ function skillDetailHtml() {
 function statusDetailHtml(c) {
   if (!c || !c.stats) return "";
   const st = c.stats;
-  return `<details class="stDetail"><summary class="small" style="cursor:pointer">ステータス詳細</summary><span class="small">STR${st.STR} CON${st.CON} POW${st.POW} DEX${st.DEX} APP${st.APP} SIZ${st.SIZ} INT${st.INT} EDU${st.EDU}<br>応急手当${c.aid != null ? c.aid : "―"}／医学${c.med != null ? c.med : "―"}／回避${st.DEX}（DEXと同値）<br>通常攻撃：${c.weapon ? c.weapon.name : "―"}（技能値${c.fight != null ? c.fight : "―"}）</span></details>`;
+  return `<details class="stDetail"><summary class="small" style="cursor:pointer">ステータス詳細</summary><span class="small">職業：${c.job ? c.job : "―"}／性別：${c.gender ? c.gender : "―"}<br>STR${st.STR} CON${st.CON} POW${st.POW} DEX${st.DEX} APP${st.APP} SIZ${st.SIZ} INT${st.INT} EDU${st.EDU}<br>応急手当${c.aid != null ? c.aid : "―"}／医学${c.med != null ? c.med : "―"}／回避${st.DEX}（DEXと同値）<br>通常攻撃：${c.weapon ? c.weapon.name : "―"}（技能値${c.fight != null ? c.fight : "―"}）</span></details>`;
 }
 function renderSkillDetails() {
   try {
@@ -8718,7 +8850,7 @@ function showBetween(kind, extra) {
       })
       .join("")}</div>
 ${kind === "next" || (S.recLog && S.recLog.length) ? `<div class="log" id="recLogView" style="height:154px;resize:none">${(S.recLog || []).map((t) => `<div>${t}</div>`).join("")}</div>` : ""}
-<p class="small">所持品：傷薬×${S.inv.potion}／ソウルドロップ×${S.inv.soul}／応急キット×${S.inv.kit}（回復 残り${S.kitLeft}回）／緊急傷薬×${S.inv.emergency}</p>`;
+<p class="small">所持品：傷薬×${S.inv.potion}（HP30回復）／ソウルドロップ×${S.inv.soul}（SP20回復）／応急キット×${S.inv.kit}（回復 残り${S.kitLeft}回）／緊急傷薬×${S.inv.emergency}（全体HP30回復）</p>`;
   if (kind === "next" && passivesOn()) $("betweenParty").innerHTML += passiveShopHtml();
   {
     const rl = $("recLogView");
@@ -8832,15 +8964,15 @@ ${kind === "next" || (S.recLog && S.recLog.length) ? `<div class="log" id="recLo
             : "");
       const pot = c.dead
         ? `<span class="small">―</span>`
-        : `<button class="sub" style="width:100%" onclick="useBetween('potion',${c.ho})" ${S.inv.potion <= 0 || c.hp >= c.hpMax ? "disabled" : ""}>傷薬（残${S.inv.potion}）</button>`;
+        : `<button class="sub" style="width:100%" onclick="useBetween('potion',${c.ho})" ${S.inv.potion <= 0 || c.hp >= c.hpMax ? "disabled" : ""}>傷薬（残${S.inv.potion}・HP30回復）</button>`;
       const soul = c.dead
         ? `<span class="small">―</span>`
-        : `<button class="sub" style="width:100%" onclick="useBetween('soul',${c.ho})" ${S.inv.soul <= 0 || c.sp >= c.spMax ? "disabled" : ""}>ソウルドロップ（残${S.inv.soul}）</button>`;
+        : `<button class="sub" style="width:100%" onclick="useBetween('soul',${c.ho})" ${S.inv.soul <= 0 || c.sp >= c.spMax ? "disabled" : ""}>ソウルドロップ（残${S.inv.soul}・SP20回復）</button>`;
       return `<div style="align-self:center"><b>HO${c.ho}</b> ${c.name}</div><div>${treat}</div><div>${healCell}</div><div>${pot}</div><div>${soul}</div>`;
     })
     .join("");
   const grid = `<div style="display:grid;grid-template-columns:130px 1fr 1fr 1fr 1fr;gap:6px;align-items:start;margin:8px 0">
-<div></div><div class="small" style="text-align:center">応急手当＆医学（複合）</div><div class="small" style="text-align:center">回復スキル</div><div class="small" style="text-align:center">傷薬</div><div class="small" style="text-align:center">ソウルドロップ</div>
+<div></div><div class="small" style="text-align:center">応急手当＆医学（複合）</div><div class="small" style="text-align:center">回復スキル</div><div class="small" style="text-align:center">傷薬（HP30回復）</div><div class="small" style="text-align:center">ソウルドロップ（SP20回復）</div>
 ${rows}</div>
 <p class="small">行＝回復を受ける探索者です。ディアは「誰が・誰に」まで選べます（ボタンが唱者名義）。メディアは全体回復で、唱えられる人の行にだけ出ます。</p>`;
   btns.innerHTML =
@@ -11898,7 +12030,7 @@ const STORY_BLOCKS = {
       },
       { n: "{ho3}は震える声で否定した。あの声は偽物だ。あの人が、そんなことを言うはずがない――。" },
       {
-        s: "p3",
+        s: "p3m",
         t: "そうか、その答え、聞き入れたり。我は汝、汝の心髄。あまねく冒涜を顧みぬお前に揺るがない力をやろう。大事に使え。",
       },
       {
@@ -12040,7 +12172,7 @@ const STORY_BLOCKS = {
       { s: "player", t: "……違う。" },
       { s: "player", t: "あの人が、そんなことを言うはずがない。私を責めるはずがない……！　この声は、偽物だ！" },
       {
-        s: "pper",
+        s: "pperm",
         t: "そうか、その答え、聞き入れたり。我は汝、汝の心髄。あまねく冒涜を顧みぬお前に揺るがない力をやろう。大事に使え。",
       },
       {
@@ -12070,7 +12202,7 @@ const STORY_BLOCKS = {
       },
       { s: "player", t: "……違う。あの人が、そんなことを言うはずがない。この声は、偽物だ！" },
       {
-        s: "pper",
+        s: "pperm",
         t: "そうか、その答え、聞き入れたり。我は汝、汝の心髄。あまねく冒涜を顧みぬお前に揺るがない力をやろう。大事に使え。",
       },
       {
@@ -12321,7 +12453,7 @@ const STORY_BLOCKS = {
       },
       { n: "二人は震える声で否定した。あの声は偽物だ。あの人が、そんなことを言うはずがない――。" },
       {
-        s: "p3",
+        s: "p3m",
         t: "そうか、その答え、聞き入れたり。我は汝、汝の心髄。あまねく冒涜を顧みぬお前に揺るがない力をやろう。大事に使え。",
       },
       { s: "p5", t: "……私も、同じ答えを聞いたよ。私は{per5}。あなたの心と共に、みんなを支える力を授けよう。" },
@@ -12476,11 +12608,24 @@ function storySpeakerOf(key) {
     return c
       ? {
           name: c.persona,
-          img: window.Portraits ? Portraits.srcFor(c, "serious") : null,
+          img: window.Portraits ? Portraits.personaSrc(c) || Portraits.srcFor(c, "serious") : null,
           slot: "ho" + c.ho,
           voice: true,
         }
       : { name: key, img: null, slot: null, voice: true };
+  }
+  // 覚醒前のペルソナの声（名前はまだ明かさない）: p1m〜p5m。姿・枠はペルソナ話者と同じだが、名前だけ「？？？」にする
+  m = key.match(/^p([1-5])m$/);
+  if (m) {
+    const c = storyChar(+m[1]);
+    return c
+      ? {
+          name: "？？？",
+          img: window.Portraits ? Portraits.personaSrc(c) || Portraits.srcFor(c, "serious") : null,
+          slot: "ho" + c.ho,
+          voice: true,
+        }
+      : { name: "？？？", img: null, slot: null, voice: true };
   }
   if (key === "player") {
     const c = S.party.find((x) => x.isPlayer);
@@ -12493,11 +12638,23 @@ function storySpeakerOf(key) {
     return c
       ? {
           name: c.persona,
-          img: window.Portraits ? Portraits.srcFor(c, "serious") : null,
+          img: window.Portraits ? Portraits.personaSrc(c) || Portraits.srcFor(c, "serious") : null,
           slot: "ho" + c.ho,
           voice: true,
         }
       : { name: key, img: null, slot: null, voice: true };
+  }
+  // 覚醒前のプレイヤーのペルソナの声（名前はまだ明かさない）
+  if (key === "pperm") {
+    const c = S.party.find((x) => x.isPlayer);
+    return c
+      ? {
+          name: "？？？",
+          img: window.Portraits ? Portraits.personaSrc(c) || Portraits.srcFor(c, "serious") : null,
+          slot: "ho" + c.ho,
+          voice: true,
+        }
+      : { name: "？？？", img: null, slot: null, voice: true };
   }
   return { name: key, img: null, slot: null, voice: false };
 }
@@ -13057,7 +13214,7 @@ function applyDebug(lv) {
    - トランスポートは抽象化（PeerJS Cloud / ローカルループバック差し替え可）。
    - シングルプレイ側の既存コードには触れない（入口ボタンと本節の追加のみ）。
    ============================================================ */
-const MP_VERSION = "mp-1.9.0";
+const MP_VERSION = "mp-1.10.0";
 const MP_SPEC_MAX = 10; // 見学者の上限（荒らし・負荷対策／2026-12-04ユーザー指定）
 window.MP_VERSION = MP_VERSION;
 const MP_PEER_PREFIX = "whmp1-";
@@ -13287,6 +13444,15 @@ const Mp = {
     const cm = $("mpSetCodeMode");
     const cw = $("mpCodeCustomWrap"); if (cw && cm) cw.style.display = cm.value === "custom" ? "" : "none";
     const lw = $("mpCodeLenWrap"); if (lw && cm) lw.style.display = cm.value === "custom" ? "none" : "";
+    // 見学不可のときは「見学チャット」の項目をグレーアウトして触れないようにする（見学が有効なときだけ意味を持つ設定のため）
+    const specSel = $("mpSetSpec");
+    const specChatSel = $("mpSetSpecChat");
+    if (specSel && specChatSel) {
+      const noSpec = specSel.value === "none";
+      specChatSel.disabled = noSpec;
+      const row = $("mpSpecChatRow"); if (row) row.style.opacity = noSpec ? "0.45" : "";
+      const note = $("mpSpecChatNote"); if (note) note.textContent = noSpec ? "（見学不可のため設定できません）" : "";
+    }
   },
   openBgmFromCreate() {
     if (typeof window.openBgmSettings !== "function") return;
@@ -13494,6 +13660,20 @@ const Mp = {
         `<p style="margin:4px 0">NPC購入方針の設定単位 <select id="mpCfgNpcMode"${dis} onchange="Mp.lobbySettingChanged()"><option value="common" ${gs.npcMode === "common" ? "selected" : ""}>NPC全員共通</option><option value="each" ${gs.npcMode === "each" ? "selected" : ""}>NPC個別</option></select></p>`
         : "") +
       ((window.MpFlow && MpFlow._resumeLock) ? `<p class="small">セーブから再開した部屋では、初期設定は変更できません。</p>` : (this.role === "host" ? "" : `<p class="small">ホストが設定しています。</p>`));
+    // 参加者側（および再開部屋）では設定を押せないままでよいが、disabled の灰色表示だとチェック状態が分かりづらい。
+    // 見た目だけホスト側と同じ色にし、操作は受け付けないようにする（値はホストからの同期でのみ変わる）
+    if (this.role !== "host" || (window.MpFlow && MpFlow._resumeLock)) {
+      body.querySelectorAll("input[type=checkbox], select").forEach((el) => {
+        el.disabled = false;
+        el.onclick = (e) => { e.preventDefault(); return false; }; // ラベル経由のクリックでも値が変わらないようにする
+        el.style.pointerEvents = "none";
+        el.style.opacity = "1";
+        el.style.filter = "none";
+        el.tabIndex = -1;
+        if (el.type === "checkbox") el.style.accentColor = "#d4af37";
+        else el.style.color = "inherit";
+      });
+    }
   },
   // ロビー設定の合言葉でお遊びスキル（とデバッグ）を解放する。解放状態はホスト端末に保存され、ホストのゲームに反映される
   tryLobbyFunPass() {
@@ -13544,11 +13724,13 @@ const Mp = {
     const r = document.querySelector('input[name="mode"][value="continue"]'); if (r) r.click();
     const set = (id, v) => { const el = $(id); if (el) el.value = v; };
     set("pName", ex.name || ""); set("pJob", ex.job || "");
+    if (ex.gender) set("pGender", ex.gender);
     for (const s of ["STR", "CON", "POW", "DEX", "APP", "SIZ", "INT", "EDU"]) set("st_" + s, ex.stats ? ex.stats[s] : 10);
     set("st_AID", ex.aid != null ? ex.aid : 55); set("st_MED", ex.med != null ? ex.med : 30);
     if (typeof updDbView === "function") updDbView();
     set("cs_PUNCH", ex.combat ? ex.combat.punch : 50); set("cs_KICK", ex.combat ? ex.combat.kick : 25);
     set("cs_HEAD", ex.combat ? ex.combat.head : 10); set("cs_MA", ex.combat ? ex.combat.martial : 1); set("cs_CLUB", ex.combat ? ex.combat.club : 25);
+    set("cs_KNIFE", ex.combat && ex.combat.knife != null ? ex.combat.knife : 25);
     // カスタム武器／日本刀（任意技能1枠目へ書き戻す）
     const ckeys = Object.keys(ex.customWeapons || {});
     if (ckeys.length) {
@@ -14379,6 +14561,14 @@ const Mp = {
     btns.push(`<button type="button" class="mpWishBtn${curWish === 0 ? " sel" : ""}" onclick="Mp.wish(0)"${disCommon}>未定</button>`);
     btns.push(`<button type="button" class="mpWishBtn${curWish === -1 ? " sel" : ""}" onclick="Mp.wish(-1)"${disCommon}>ランダム</button>`);
     $("mpWishBtns").innerHTML = btns.join("");
+    // 各HOの説明（役割・ペルソナ・使えるスキル）。セットアップ画面のHO紹介と同じ文言で揃える
+    const wd = $("mpWishDesc");
+    if (wd && typeof HOS !== "undefined") {
+      wd.innerHTML = HOS.filter((h) => h.id <= this.hoCount()).map((h) => {
+        const sk = [...(h.skills || []).map((x) => x.name), h.late ? h.late.name + "（途中から）" : ""].filter(Boolean).join("／");
+        return `HO${h.id}：${h.role}（ペルソナ：${h.persona}／スキル：${sk}）`;
+      }).join("<br>");
+    }
     // ダイスバトル／確定／リセットのボタン状態と注意書き
     // ダイスバトルは「被りがあり、かつ全員が希望済み」のときだけ有効。被りがなければ確定ボタンで決める
     const act = this.members.filter((x) => x.state === "on" && !x.spectator);
@@ -14543,10 +14733,11 @@ const Mp = {
     const data = {
       name: (($("pName") || {}).value || "").trim() || "名無しの探索者",
       job: (($("pJob") || {}).value || "").trim(),
+      gender: (($("pGender") || {}).value || "その他・未設定"),
       stats,
       aid: mode === "continue" ? clamp(+($("st_AID") || {}).value || 30, 5, 99) : 55,
       med: mode === "continue" ? clamp(+($("st_MED") || {}).value || 5, 5, 99) : 30,
-      combat: { punch: +($("cs_PUNCH") || {}).value || 50, kick: +($("cs_KICK") || {}).value || 25, head: +($("cs_HEAD") || {}).value || 10, martial: +($("cs_MA") || {}).value || 1, club: +($("cs_CLUB") || {}).value || 25 },
+      combat: { punch: +($("cs_PUNCH") || {}).value || 50, kick: +($("cs_KICK") || {}).value || 25, head: +($("cs_HEAD") || {}).value || 10, martial: +($("cs_MA") || {}).value || 1, club: +($("cs_CLUB") || {}).value || 25, knife: +($("cs_KNIFE") || {}).value || 25 },
       weaponKey: hasWeapon ? (($("weaponSel") || {}).value || "knife") : unarmedKey,
       unarmed: unarmedSelVal,
       armorVal: slots.filter((x) => x === "clothes").length,
@@ -14559,6 +14750,8 @@ const Mp = {
     if (pm && pm.value === "custom" && ($("customPersona") || {}).value && $("customPersona").value.trim()) data.persona = $("customPersona").value.trim();
     // 立ち絵は探索者データに付随するが、送信可否の設定に従う
     if (this.prefs().sendPortrait && window.Portraits && Portraits.store && Portraits.store.byHo && Portraits.store.byHo[ho]) data.portraits = Portraits.store.byHo[ho];
+    // ペルソナ画像も立ち絵と同じ送信設定に従う（送らない設定なら送らない）
+    if (this.prefs().sendPortrait && window.Portraits && Portraits.personaSrc) { const pi = Portraits.personaSrc({ ho }); if (pi) data.personaImg = pi; }
     return data;
   },
   submitExplorerFromForm() {
@@ -14610,7 +14803,7 @@ const Mp = {
     const stats = {};
     for (const s of ["STR", "CON", "POW", "DEX", "APP", "SIZ", "INT", "EDU"]) stats[s] = num(data.stats && data.stats[s], 3, 20, 10);
     const combat = {};
-    for (const k of ["punch", "kick", "head", "martial", "club"]) combat[k] = num(data.combat && data.combat[k], 1, 99, { punch: 50, kick: 25, head: 10, martial: 1, club: 25 }[k]);
+    for (const k of ["punch", "kick", "head", "martial", "club", "knife"]) combat[k] = num(data.combat && data.combat[k], 1, 99, { punch: 50, kick: 25, head: 10, martial: 1, club: 25, knife: 25 }[k]);
     const customWeapons = {};
     if (data.customWeapons) for (const k of Object.keys(data.customWeapons).slice(0, 3)) { const w = data.customWeapons[k]; if (w && w.name) customWeapons[k] = { name: String(w.name).slice(0, 30), dmg: String(w.dmg || "1D4"), rate: num(w.rate, 1, 99, 50), custom: true, useDb: !!w.useDb }; }
     let weaponKey = String(data.weaponKey || "fist");
@@ -14627,6 +14820,7 @@ const Mp = {
       persona: data.persona ? String(data.persona).slice(0, 30) : null,
       customWeapons, katanaRate: data.katanaRate ? num(data.katanaRate, 1, 99, 50) : null,
       portraits: data.portraits || null,
+      personaImg: (typeof data.personaImg === "string" && data.personaImg.startsWith("data:image") && data.personaImg.length <= 4500000) ? data.personaImg : null,
     };
   },
   // ホスト自身の画面でも、参加者の立ち絵設定（送信/シルエット/デフォルト）が反映されるようにする
@@ -14645,6 +14839,10 @@ const Mp = {
       const ex = this._explorers[m.id];
       const portraits = (ex && ex.portraits) || (m.portraitOn ? this._portraits[m.id] : null);
       if (portraits) { S.portraits[m.ho] = portraits; if (window.Portraits && Portraits.store) Portraits.store.byHo[m.ho] = portraits; }
+      // ペルソナ画像：送信された分だけを全員の画面で使う。送られていない参加者の分は、ホスト側のデフォルト登録が紛れ込まないよう空にする（立ち絵の送信設定に倣う）
+      if (!S.personaPortraits) S.personaPortraits = {};
+      if (ex && ex.personaImg) { S.personaPortraits[m.ho] = ex.personaImg; if (window.Portraits && Portraits.personaStore) Portraits.personaStore.byHo[m.ho] = ex.personaImg; }
+      else if (!m.isHost) { delete S.personaPortraits[m.ho]; if (window.Portraits && Portraits.personaStore) delete Portraits.personaStore.byHo[m.ho]; }
       if (!ex || m.isHost) continue; // ホスト自身の能力値はセットアップ画面の入力で作られたものを使う
       const c = S.party.find((x) => x.ho === m.ho);
       if (!c) continue;
@@ -15048,24 +15246,40 @@ const MpBattle = {
     };
     // オラクルゲージのラウンド開始時加算（ベースの nextRound 内）の対象外調整：
     // ベースでは「この戦闘の参加者でないオラクル持ち」はラウンド開始時に加算される（シングル版では常にNPCの分）。
-    // マルチでは、他人の単独戦闘（チュートリアル・覚醒戦闘）を見ているだけの人間のHO4/HO5にも加算されてしまい、
-    // 「自分の行動ターンが来た時点で+1」という仕様からずれる。人間担当で戦闘不参加の分は加算を取り消して揃える
+    // マルチでは、プレイヤー（ホスト／参加者）が操作する個人戦闘（覚醒戦など）の間、参加していないオラクル持ちは
+    // 担当が人間かNPCかによらずゲージを溜めない（満タンのログも出さない）。第6次で人間担当分に適用した取り消しをNPC担当分にも広げる。
+    // 唯一の例外：NPCのHO5が、HO3の個人戦闘に同行している場合だけは従来通りカウントする（同行精算の仕組みと揃える）。
     if (typeof nextRound === "function" && !this._nrWrapped) {
       this._nrWrapped = true;
       const onr = nextRound;
       nextRound = () => {
         if (Mp.role !== "host" || Mp.phase !== "game" || typeof S === "undefined" || !S || !S.party) return onr();
         const inBattle = new Set((typeof battleMembers === "function" ? battleMembers() : []).map((c) => c.ho));
+        const actorHo3 = S.battleIdx === 0 && inBattle.has(3); // HO3の個人戦闘（覚醒戦）かどうか
+        const m5 = this.memberForHo(5);
+        const ho5IsNpc = !m5 || !!m5.npcTakeover;
         const saved = [];
         for (const c of S.party) {
           if (!oracleUser(c) || inBattle.has(c.ho)) continue;
-          const m = this.memberForHo(c.ho);
-          if (m && !m.isHost && !m.npcTakeover) saved.push([c, c.oracle || 0]); // 人間担当・戦闘不参加
+          if (c.ho === 5 && actorHo3 && ho5IsNpc) continue; // 例外：HO3の戦闘に同行するNPCのHO5だけは数える
+          saved.push([c, c.oracle || 0]); // 戦闘不参加のオラクル持ちは担当によらず加算を取り消す
         }
         const sOracle = S.oracle || 0;
-        const r = onr();
+        // 加算を取り消す相手については「ゲージが満タンになった」ログも出さない（加算そのものが無かったことにする）
+        const savedNames = new Set(saved.map(([c]) => c.name));
+        const olog = window.log;
+        if (savedNames.size && typeof olog === "function") {
+          window.log = function (txt, cls) {
+            if (typeof txt === "string" && txt.includes("のオラクルゲージが満タンになった")) {
+              for (const nm of savedNames) if (txt.startsWith(nm + "のオラクルゲージ")) return;
+            }
+            return olog(txt, cls);
+          };
+        }
+        let r;
+        try { r = onr(); } finally { if (window.log !== olog) window.log = olog; }
         for (const [c, v] of saved) c.oracle = v;
-        // HO4のゲージは S.oracle 側に持つ（gaugeOf/setGauge の仕様）。HO4が人間担当で戦闘不参加なら、そちらも加算を取り消す
+        // HO4のゲージは S.oracle 側に持つ（gaugeOf/setGauge の仕様）。HO4が戦闘不参加なら、そちらも加算を取り消す
         const ho4 = S.party.find((c) => c.ho === 4);
         if (ho4 && saved.some(([c]) => c === ho4)) S.oracle = sOracle;
         return r;
@@ -15676,6 +15890,16 @@ const MpBattle = {
       over: !!S.over, battleIdx: S.battleIdx,
       tutorialDone: !!this.tutorialDone,
       npcFlags: Object.assign({}, this.npcFlags),
+      // 戦闘タイトルカード（タイトル／導入文／メタ情報）はベースの startBattle がホスト側でだけ設定し、状態スナップショットには含まれない。
+      // そのままだと参加者側で中身の無いカードだけが残り「空白の四角」になるため、ホストの表示値をそのまま一緒に送る
+      battleHead: {
+        title: ($("battleTitle") || {}).textContent || "",
+        intro: ($("battleIntro") || {}).textContent || "",
+        meta: ($("battleMeta") || {}).textContent || "",
+      },
+      // 物語のドライバー（進められる人のHO）もスナップショットに含めて毎回渡す。
+      // scene配信を取りこぼしても、次のスナップショットで参加者側のドライバー状態が自己回復するように（個人シーンの詰み対策）
+      driverHo: (typeof MpFlow !== "undefined" && MpFlow.storyDriverHo && typeof S !== "undefined" && S && S.story && S.story.phase === "story") ? MpFlow.storyDriverHo() : 0,
     };
   },
   sendSnapshot() {
@@ -15841,6 +16065,7 @@ const MpBattle = {
   applySnapshot(msg) {
     if (Mp.role === "host") return;
     const st = msg.state; if (!st) return;
+    if (msg.driverHo != null && window.MpFlow) MpFlow._guestDriverHo = msg.driverHo || 0; // ドライバー状態の自己回復（scene配信を取りこぼした場合）
     // 途中参加・見学から参加した人は battleStart を受け取っていないことがあるため、
     // 戦闘スナップショットが届いた時点で自分のHOと戦闘参加状態を必ず同期する（自分のターンで操作できるように）。
     // 作戦タイム等の場面同期では guestActive を立てない（戦闘中だけ立てる）
@@ -15870,6 +16095,14 @@ const MpBattle = {
     this.npcFlags = msg.npcFlags || this.npcFlags;
     const g = $("game"); if (g) g.classList.remove("hidden");
     const logEl = $("log"); if (logEl && msg.logHtml != null) { logEl.innerHTML = msg.logHtml; logEl.scrollTop = logEl.scrollHeight; } // 更新時は常に最新を表示する
+    // 戦闘タイトルカードの表示値をホストと揃える（これが無いと参加者側で空白のカードが残る）
+    if (msg.battleHead) {
+      const bt = $("battleTitle"), bi = $("battleIntro"), bm = $("battleMeta");
+      if (bt) bt.textContent = msg.battleHead.title || "";
+      if (bi) bi.textContent = msg.battleHead.intro || "";
+      if (bm) bm.textContent = msg.battleHead.meta || "";
+      if (typeof window.syncDebugUI === "function") window.syncDebugUI();
+    }
     render();
     if (Mp.spectator) this._specCleanCards();
     else { const ps2 = $("portraitStage"), strip2 = $("portraitStrip"); if (ps2 && strip2) ps2.style.display = strip2.children.length ? "" : "none"; } // 立ち絵が無いときの空白枠を出さない
@@ -16454,7 +16687,7 @@ const MpFlow = {
     if (b === "awk_s2") return 2;
     if (b === "awk_s4") return 4;
     if (b === "awk_first_npc" || b === "awk_first_npc5") return 3;
-    if (b === "ho3_choice" || b === "return_choice") return 3;
+    if (b === "ho3_choice" || b === "return_choice" || b === "ho3_warn") return 3;
     return 0;
   },
   // 文章のみで終わる覚醒ブロック → そのブロックで覚醒するHO（全HO分を対象にする）
@@ -16516,7 +16749,7 @@ const MpFlow = {
       }
     }
     let hash = sc;
-    if (sc === "story" && S.story) hash += "|" + S.story.block + "|" + S.story.line + "|" + (S.story.pendingChoice ? 1 : 0) + "|" + S.story.phase;
+    if (sc === "story" && S.story) hash += "|" + S.story.block + "|" + S.story.line + "|" + (S.story.pendingChoice ? 1 : 0) + "|" + S.story.phase + "|d" + this.storyDriverHo();
     else if (sc === "between") hash += "|kind=" + (this._betweenKind || "") + "|" + S.party.map((c) => c.hp + "/" + c.sp + "/" + (c.wounds || 0)).join(",") + "|" + S.inv.potion + "|" + S.inv.soul + "|" + (S.recLog || []).length + "|" + (S.pendingNpcBuys || []).length + "|" + S.party.map((c) => (c.ep || 0) + ":" + (c.passives || []).join("+")).join(",") + "|" + JSON.stringify(S.recAttempts || {}) + "|" + JSON.stringify(S.recWounds0 || {});
     else if (sc === "map") hash += "|" + JSON.stringify(S.clearedRooms || {}) + "|" + S.battleIdx;
     else hash += "|" + (S.story ? S.story.block : "");
@@ -16634,6 +16867,31 @@ const MpFlow = {
     if (!S || !S.story) return;
     const target = { block: S.story.block, line: S.story.line, pending: S.story.pendingChoice };
     try {
+      // 場面スナップショットにはホストの物語状態（block/line/history/present）がそのまま入っている。
+      // 以前は「ブロックが変わった時だけ goto して、そこから行を進め直す」方式だったが、スナップショットが
+      // 先に line をホストと同じ値へ進めてしまうため、同じブロック内では進め直す行が無く、参加者の画面には
+      // 場面が変わった直後の1行目しか表示されなかった（N11）。ホストの history から表示を丸ごと再構築する。
+      if (Array.isArray(S.story.history) && typeof renderStoryLogAll === "function") {
+        if (this._guestBlock !== target.block) {
+          this._guestBlock = target.block;
+          if (window.Bgm && Bgm.forBlock) Bgm.forBlock(target.block);
+        }
+        renderStoryLogAll();
+        if (typeof renderStoryStage === "function") renderStoryStage();
+        if (typeof renderStoryHead === "function") renderStoryHead();
+        if (S.story.pendingChoice) {
+          const blk = typeof STORY_BLOCKS !== "undefined" ? STORY_BLOCKS[target.block] : null;
+          const ln = blk && blk.lines ? blk.lines[target.line] : null;
+          if (ln && ln.choice && typeof renderStoryChoices === "function") renderStoryChoices(ln.choice);
+          if (!this.choiceRelay) {
+            const ch = $("storyChoices");
+            if (ch) for (const b of ch.querySelectorAll("button")) b.disabled = true;
+          }
+        }
+        if (typeof updateStoryButtons === "function") updateStoryButtons();
+        return;
+      }
+      // history が無い場合の保険：従来の進め直し方式
       if (this._guestBlock !== target.block) { this._origGoto(target.block); this._guestBlock = target.block; }
       let guard = 0;
       while (S.story.line < target.line && guard++ < 600) {
@@ -16651,7 +16909,7 @@ const MpFlow = {
   routeStoryChoice() {
     if (!S || !S.story || !S.story.pendingChoice) { this._choiceRelayFor = null; return; }
     const block = S.story.block;
-    const personalHo = (block === "ho3_choice" || block === "return_choice") ? 3 : 0;
+    const personalHo = (block === "ho3_choice" || block === "return_choice" || block === "ho3_warn") ? 3 : 0;
     if (personalHo) {
       const owner = Mp.members.find((x) => x.ho === personalHo && !x.isHost);
       if (owner && owner.state === "on" && !owner.npcTakeover) {
@@ -16987,9 +17245,13 @@ const MpFlow = {
       ks.disabled = !hostInGame || !ks.options.length;
     }
     const kb = $("mpSetKickBtn"); if (kb) kb.disabled = !hostInGame;
+    const mm = $("mpMemoArea"); if (mm) mm.value = this.loadMemo();
     const m = $("mpSettingsModal"); if (m) m.style.display = "flex";
     this._se("select");
   },
+  // 個人メモ：各参加者の端末ローカルにだけ保存され、誰にも共有されない（ホスト・参加者とも同じ置き場所）
+  loadMemo() { try { return localStorage.getItem("whMpMemo") || ""; } catch (e) { return ""; } },
+  saveMemo(v) { try { localStorage.setItem("whMpMemo", String(v || "")); } catch (e) {} },
   // 設定画面の「セーブ」：I1の新フロー（全員の承認→枠を選んでセーブ）へ進む
   settingsSave() { this.closeSettings(); this.requestSave(); },
   // D3: 設定画面の「退出する」。確認で「やめる」を選んだら設定画面に戻れるよう、起点を覚えてから退出確認へ進む
@@ -17151,15 +17413,50 @@ const MpFlow = {
     this.saveBank(key, bank);
     return i;
   },
+  // 参加者が自分の端末で選んだ枠へ保存する
+  storeToBankAt(key, entry, idx) {
+    const bank = this.loadBank(key);
+    while (bank.length < 4) bank.push(null);
+    bank[idx] = entry;
+    this.saveBank(key, bank);
+    return idx;
+  },
+  // 受け取り時の保存先（参加者セーブ枠1〜4）を選ぶ画面を出す
+  _showOfferSlots(entry) {
+    this._pendingOffer = entry;
+    const box = $("mpSaveOfferSlots"); if (!box) return;
+    const gb = this.loadBank(this.GUEST_KEY);
+    let h = `<p class="small" style="margin:4px 0">保存先の枠を選んでください（選んだ枠に上書き保存されます）。</p>`;
+    for (let i = 0; i < 4; i++) {
+      const e = gb[i];
+      h += `<div class="mpMember"><span class="small">参加${i + 1}：${e ? `${e.memo || "（メモなし）"}（${e.progress}）` : "空き"}</span> <button type="button" onclick="MpFlow.pickOfferSlot(${i})">ここに保存</button></div>`;
+    }
+    box.innerHTML = h;
+    box.style.display = "";
+    const yb = $("mpSaveOfferYesBtn"); if (yb) yb.style.display = "none";
+  },
+  pickOfferSlot(idx) {
+    const entry = this._pendingOffer;
+    $("mpSaveOfferModal").style.display = "none";
+    const box = $("mpSaveOfferSlots"); if (box) box.style.display = "none";
+    const yb = $("mpSaveOfferYesBtn"); if (yb) yb.style.display = "";
+    if (entry) {
+      this.storeToBankAt(this.GUEST_KEY, entry, idx);
+      if (window.SoundFX) SoundFX.play("save");
+      Mp._addChat({ t: "chat", from: "sys", name: "", ho: 0, text: `セーブデータを参加${idx + 1}の枠に保存しました。`, ts: Date.now(), sys: true });
+      this.updateResumeBtn();
+    }
+    this._pendingOffer = null;
+  },
   onSaveOffer(entry, auto, chosen) {
     if (!entry) return;
     if (this.isFinished(entry)) this.mergeFinished([entry.sessionId]);
     if (Mp.spectator) return; // 見学者にはセーブの受け取り確認を出さない
     if (chosen) {
-      // セーブ承認画面で「受け取る」を選んだ場合は、そのまま保存する（追加の確認は出さない）
-      this.storeToBank(this.GUEST_KEY, entry);
-      Mp._addChat({ t: "chat", from: "sys", name: "", ho: 0, text: "セーブデータを受け取りました。", ts: Date.now(), sys: true });
-      this.updateResumeBtn();
+      // セーブ承認画面で「受け取る」を選んだ場合は、追加の確認は出さず、そのまま保存先の枠を選んでもらう
+      $("mpSaveOfferText").textContent = `ホストのセーブ「${entry.memo || "（メモなし）"}」（${entry.progress}）を受け取ります。`;
+      $("mpSaveOfferModal").style.display = "flex";
+      this._showOfferSlots(entry);
       return;
     }
     const pref = MpPrefs.load().saveRecv || "ask";
@@ -17173,11 +17470,14 @@ const MpFlow = {
     if (pref === "auto") { this.storeToBank(this.GUEST_KEY, entry); Mp._addChat({ t: "chat", from: "sys", name: "", ho: 0, text: "セーブデータを受け取りました。", ts: Date.now(), sys: true }); return; }
     this._pendingOffer = entry;
     $("mpSaveOfferText").textContent = `ホストのセーブ「${entry.memo || "（メモなし）"}」（${entry.progress}）を受け取りますか？`;
+    { const box = $("mpSaveOfferSlots"); if (box) box.style.display = "none"; const yb = $("mpSaveOfferYesBtn"); if (yb) yb.style.display = ""; }
     $("mpSaveOfferModal").style.display = "flex";
   },
   answerSaveOffer(yes) {
+    if (yes && this._pendingOffer) { this._showOfferSlots(this._pendingOffer); return; } // 受け取る→保存先の枠を選ぶ
     $("mpSaveOfferModal").style.display = "none";
-    if (yes && this._pendingOffer) { this.storeToBank(this.GUEST_KEY, this._pendingOffer); if (window.SoundFX) SoundFX.play("save"); }
+    const box = $("mpSaveOfferSlots"); if (box) box.style.display = "none";
+    const yb = $("mpSaveOfferYesBtn"); if (yb) yb.style.display = "";
     this._pendingOffer = null;
   },
   setSaveRecv(v) { const p = MpPrefs.load(); p.saveRecv = v; MpPrefs.save(p); },
@@ -17420,6 +17720,7 @@ const MpFlow = {
     else if (msg.t === "storyNext") {
       // ドライバー本人の進行だけを受け付ける
       if (!m.spectator && this.storyDriverHo() && m.ho === this.storyDriverHo() && this._origAdvance) { try { this._origAdvance(); } catch (e) {} this._lastHash = ""; }
+      else this.forceScene(); // 担当の食い違いで捨てる場合は、状態を再送して自己回復させる（無言で詰まらせない）
     }
     else if (msg.t === "storySkip") {
       // スキップも全員同意を通す（ドライバー本人の提案として扱う）
@@ -17628,6 +17929,14 @@ window.addEventListener("load", () => { try { if (window.MpFlow) MpFlow.updateRe
 window.addEventListener("load", () => { try { if (window.MpFlow) MpFlow.updateResumeBtn(); } catch (e) {} });
 
 window.addEventListener("load", () => { try { if (window.MpFlow) MpFlow.updateResumeBtn(); } catch (e) {} });
+
+window.addEventListener("load", () => { try { if (window.MpFlow) MpFlow.updateResumeBtn(); } catch (e) {} });
+
+window.addEventListener("load", () => { try { if (window.MpFlow) MpFlow.updateResumeBtn(); } catch (e) {} });
+
+window.addEventListener("load", () => { try { if (window.MpFlow) MpFlow.updateResumeBtn(); } catch (e) {} });
+
+window.addEventListener("load", () => { try { if (window.MpFlow) MpFlow.updateResumeBtn(); } catch (e) {} });
 </script>
 <script>/* PWA: サービスワーカー登録（未配置・file://・検証環境では無害に失敗する） */
 try{ if("serviceWorker" in navigator){ window.addEventListener("load",function(){ try{ navigator.serviceWorker.register("sw.js").catch(function(){}); }catch(e){} }); } }catch(e){}
@@ -17675,8 +17984,8 @@ try{ if("serviceWorker" in navigator){ window.addEventListener("load",function()
 <p>部屋コード設定 <select id="mpSetCodeMode" onchange="Mp.syncCreateForm()"><option value="random" selected>ランダム</option><option value="custom">自分で決める</option></select><br>
 <span id="mpCodeCustomWrap" style="display:none">部屋コード（4〜6文字の英数字） <input id="mpSetCode" size="8" maxlength="6" placeholder="例：ABC234" style="text-transform:uppercase"><br><span class="small">（大文字・小文字は区別されません）</span><br></span>
 <span id="mpCodeLenWrap"><span class="small">ランダムの場合の桁数</span> <select id="mpSetCodeLen"><option value="4">4桁</option><option value="5">5桁</option><option value="6" selected>6桁</option></select></span></p>
-<p>見学 <select id="mpSetSpec"><option value="none">見学不可</option><option value="watch">見学だけ</option><option value="chat">見学＋チャット可</option><option value="join">見学から参加も可</option></select> <span class="small">（見学は最大10人まで）</span><br><span class="small">（見学者は進行を見守るだけで、操作はできません）</span></p>
-<p>見学チャット <select id="mpSetSpecChat"><option value="hostonly" selected>ホストと見学者だけが見れる・発言できる</option><option value="all">参加者も見れる・発言できる</option></select></p>
+<p>見学 <select id="mpSetSpec" onchange="Mp.syncCreateForm()"><option value="none">見学不可</option><option value="watch">見学だけ</option><option value="chat">見学＋チャット可</option><option value="join">見学から参加も可</option></select> <span class="small">（見学は最大10人まで）</span><br><span class="small">（見学者は進行を見守るだけで、操作はできません）</span></p>
+<p id="mpSpecChatRow">見学チャット <select id="mpSetSpecChat"><option value="hostonly" selected>ホストと見学者だけが見れる・発言できる</option><option value="all">参加者も見れる・発言できる</option></select> <span class="small" id="mpSpecChatNote"></span></p>
 <p>相談などの決定方法 <select id="mpSetRule"><option value="vote">多数決</option><option value="host">ホスト承認</option></select><br><span class="small">（開始前設定で切り替えられます）</span></p>
 <p>戦闘の入力制限時間 <select id="mpSetTime"><option value="60">1分</option><option value="90" selected>1分半</option><option value="120">2分</option></select></p>
 <p><button class="sub" type="button" onclick="Mp.openBgmFromCreate()">BGM設定を開く</button> <span class="small">（タイトルのBGM設定と同じものです）</span></p>
@@ -17706,6 +18015,7 @@ try{ if("serviceWorker" in navigator){ window.addEventListener("load",function()
 <h3>メンバー</h3>
 <div id="mpMemberList"></div>
 <div id="mpWishWrap"><h3>希望HO</h3><p class="small">担当したいHOを選んでください。全員が希望を選び、希望が被らなかった場合は「これで確定させる」でそのまま決まります。希望が被った場合は「ダイスバトルで決定する」（1D100・出目が低い方が勝ち）で決めます。</p><div id="mpWishBtns"></div>
+<div id="mpWishDesc" class="small" style="margin-top:6px;line-height:1.7"></div>
 <p><button type="button" id="mpDiceBtn" onclick="Mp.runDiceBattle(false)">ダイスバトルで決定する</button>
 <button type="button" class="gold" id="mpHoConfirmBtn" style="display:none" onclick="Mp.confirmHo()">これで確定させる</button>
 <button type="button" class="sub" id="mpHoResetBtn" onclick="Mp.requestHoReset()">HOをリセットする</button></p>
@@ -17863,6 +18173,8 @@ try{ if("serviceWorker" in navigator){ window.addEventListener("load",function()
 <p><button class="sub" type="button" onclick="MpFlow.openSaveModal()">セーブ管理を開く</button> <button class="sub" type="button" id="mpSetSaveBtn" onclick="MpFlow.settingsSave()">セーブ</button></p>
 <p><button class="sub" type="button" id="mpSetHandoverBtn" onclick="MpFlow.closeSettings();MpFlow.requestHandover()">ホスト交代を頼む</button></p>
 <p>通報 <select id="mpSetKickSel"></select> <button class="sub" type="button" id="mpSetKickBtn" onclick="MpFlow.settingsKick()">通報して退出させる</button></p>
+<p style="border-top:1px solid #5a4d2a;padding-top:10px">個人メモ <span class="small">（この端末だけに保存され、他の人には共有されません）</span><br>
+<textarea id="mpMemoArea" rows="4" style="width:100%;box-sizing:border-box" placeholder="自分専用のメモを書けます" oninput="MpFlow.saveMemo(this.value)"></textarea></p>
 <p style="border-top:1px solid #5a4d2a;padding-top:10px"><button type="button" class="sub" onclick="MpFlow.settingsLeave()">退出する</button>
 <button type="button" onclick="MpFlow.closeSettings()">閉じる</button></p>
 </div></div>
@@ -17902,7 +18214,8 @@ try{ if("serviceWorker" in navigator){ window.addEventListener("load",function()
 <div id="mpSaveOfferModal" style="display:none" class="epmodal"><div class="card">
 <h3 style="margin-top:0">セーブデータが届きました</h3>
 <p id="mpSaveOfferText"></p>
-<p><button type="button" onclick="MpFlow.answerSaveOffer(true)">受け取る</button>
+<div id="mpSaveOfferSlots" style="display:none"></div>
+<p><button type="button" id="mpSaveOfferYesBtn" onclick="MpFlow.answerSaveOffer(true)">受け取る</button>
 <button type="button" class="sub" onclick="MpFlow.answerSaveOffer(false)">受け取らない</button></p>
 <p class="small">受け取り方法は事前に選べます：<select id="mpSaveRecvSel" onchange="MpFlow.setSaveRecv(this.value)"><option value="ask">毎回確認</option><option value="auto">自動で受け取る</option><option value="never">受け取らない</option></select></p>
 </div></div>
