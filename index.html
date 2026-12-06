@@ -1605,6 +1605,14 @@ function genPlayerRandom() {
 /* ================= セットアップUI ================= */
 let selHO = 0; // 0=未選択（開始にはHO選択が必須。デバッグ開始時はHO3を自動選択する）
 
+// HO1〜HO5の説明文は「おすすめ」だけにする（ペルソナ・スキルの文章は出さない）
+const HO_RECOMMEND = {
+  1: "おすすめ：ヒーラーとして活躍したい方。",
+  2: "おすすめ：物理アタッカーをしながら補助ヒーラーと器用貧乏に立ち回りたい方。",
+  3: "おすすめ：魔法アタッカーとしてMP管理を重点的に行ってみたい方。",
+  4: "おすすめ：物理アタッカー兼補助魔法アタッカーとして動いてみたい方。",
+  5: "おすすめ：サポーターとして後方支援したい方。",
+};
 function drawHOs() {
   const list = HOS.filter((h) => h.id !== 5 || (typeof window.ho5SetupOn === "function" && window.ho5SetupOn()));
   $("hoGrid").innerHTML = list
@@ -1612,7 +1620,7 @@ function drawHOs() {
       (
         h,
       ) => `<div class="party" style="cursor:pointer;${selHO === h.id ? "outline:3px solid var(--red)" : ""}" onclick="selHO=${h.id};drawHOs()">
-<b>HO${h.id}</b> <br>${h.role}<br><span class="small">ペルソナ：${h.persona}／初期：${h.skills.map((s) => s.name).join("・")}／途中：${h.late.name}</span></div>`,
+<b>HO${h.id}</b> <br>${HO_RECOMMEND[h.id] ? HO_RECOMMEND[h.id] : `${h.role}<br><span class="small">ペルソナ：${h.persona}／初期：${h.skills.map((s) => s.name).join("・")}／途中：${h.late.name}</span>`}</div>`,
     )
     .join("");
   if (window.Portraits) Portraits.onHoSelected();
@@ -13214,7 +13222,7 @@ function applyDebug(lv) {
    - トランスポートは抽象化（PeerJS Cloud / ローカルループバック差し替え可）。
    - シングルプレイ側の既存コードには触れない（入口ボタンと本節の追加のみ）。
    ============================================================ */
-const MP_VERSION = "mp-1.10.0";
+const MP_VERSION = "mp-1.10.2";
 const MP_SPEC_MAX = 10; // 見学者の上限（荒らし・負荷対策／2026-12-04ユーザー指定）
 window.MP_VERSION = MP_VERSION;
 const MP_PEER_PREFIX = "whmp1-";
@@ -13597,6 +13605,8 @@ const Mp = {
       return;
     }
     this.banList = [];
+    // 再開用のセーブを選んでいない通常作成では、再開ロックを必ず解除する（残留による詰みの多重防御）
+    if (!this.resumeEntry && window.MpFlow) { MpFlow._resumeLock = false; MpFlow._resumeMembers = null; }
     this.role = "host"; this.phase = "lobby"; this.myId = "host"; this.spectator = false;
     this._installStartHook();
     if (window.MpBattle) MpBattle.install();
@@ -14090,7 +14100,7 @@ const Mp = {
   _hostWish(m, ho) {
     if (this.phase !== "lobby") return;
     // セーブから再開した部屋：元の参加者は同じHOでのみ入室でき、新規の人は空いているHOだけを選べる
-    if (window.MpFlow && MpFlow._resumeMembers && ho > 0) {
+    if (window.MpFlow && MpFlow._resumeLock && MpFlow._resumeMembers && ho > 0) {
       const orig = MpFlow._resumeMembers.find((x) => x.name === m.name);
       if (orig) { if (ho !== orig.ho) return; }
       else if (MpFlow._resumeMembers.some((x) => x.ho === ho)) return;
@@ -14426,7 +14436,7 @@ const Mp = {
       if (!this.settings) this.settings = {};
       Object.assign(this.settings, msg.settings || {});
       if (msg.gameSettings) this.gameSettings = msg.gameSettings;
-      if (window.MpFlow && msg.resumeLock != null) { MpFlow._resumeLock = !!msg.resumeLock; if (msg.resumeMembers) MpFlow._resumeMembers = msg.resumeMembers; }
+      if (window.MpFlow && msg.resumeLock != null) { MpFlow._resumeLock = !!msg.resumeLock; MpFlow._resumeMembers = msg.resumeMembers || null; }
       if (msg.lead && window.MpFlow) MpFlow.leadId = msg.lead;
       this.phase = msg.phase;
       // 自分の担当HOが変わったら戦闘同期側にも即座に反映する（見学から参加した直後の操作不能の対策）
@@ -14521,6 +14531,10 @@ const Mp = {
     if (window.Bgm) { try { Bgm.play("title"); } catch (e) {} }
     this.role = null; this.phase = "none"; this.members = []; this.pending = [];
     this.spectator = false; this._explorers = {}; this.hoLocked = false;
+    // 部屋を離れたら「つづきから再開」用の状態は必ず消す。残ると、次に通常の部屋を作ったときまで
+    // 再開ロック（設定変更不可・元のHO以外は希望不可・確定/ダイス不可）が漏れて進行不能になる（mp-1.10.1）
+    this.resumeEntry = null;
+    if (window.MpFlow) { MpFlow._resumeLock = false; MpFlow._resumeMembers = null; }
   },
   _renderLobby() {
     if (this.phase !== "lobby" || !$("mpLobby") || $("mpLobby").classList.contains("hidden")) { if (this.role === "host") this._renderMembersOnly(); return; }
@@ -14561,10 +14575,11 @@ const Mp = {
     btns.push(`<button type="button" class="mpWishBtn${curWish === 0 ? " sel" : ""}" onclick="Mp.wish(0)"${disCommon}>未定</button>`);
     btns.push(`<button type="button" class="mpWishBtn${curWish === -1 ? " sel" : ""}" onclick="Mp.wish(-1)"${disCommon}>ランダム</button>`);
     $("mpWishBtns").innerHTML = btns.join("");
-    // 各HOの説明（役割・ペルソナ・使えるスキル）。セットアップ画面のHO紹介と同じ文言で揃える
+    // 各HOの説明。HO1〜HO5とも指定の「おすすめ」文だけにする（ペルソナ・スキルの文章は出さない）
     const wd = $("mpWishDesc");
     if (wd && typeof HOS !== "undefined") {
       wd.innerHTML = HOS.filter((h) => h.id <= this.hoCount()).map((h) => {
+        if (typeof HO_RECOMMEND !== "undefined" && HO_RECOMMEND[h.id]) return `HO${h.id}：${HO_RECOMMEND[h.id]}`;
         const sk = [...(h.skills || []).map((x) => x.name), h.late ? h.late.name + "（途中から）" : ""].filter(Boolean).join("／");
         return `HO${h.id}：${h.role}（ペルソナ：${h.persona}／スキル：${sk}）`;
       }).join("<br>");
@@ -17497,6 +17512,19 @@ const MpFlow = {
     this.renderSaveList();
     this._se("cancel");
   },
+  // セーブ一覧から個別に消す（終了済みセーブの一括削除とは別。削除前に必ず確認を挟む）
+  deleteSave(idx, bankName) {
+    const key = bankName === "自ホスト" ? this.HOST_KEY : bankName === "参加" ? this.GUEST_KEY : this.AUTO_KEY;
+    const entry = this.loadBank(key)[idx];
+    if (!entry) return;
+    Mp.localConfirm(`セーブ「${entry.memo || "（メモなし）"}」（${entry.progress || ""}）を消しますか？`, () => {
+      const bank = this.loadBank(key);
+      bank[idx] = null;
+      this.saveBank(key, bank);
+      this.renderSaveList();
+      this._se("cancel");
+    });
+  },
   openSaveModal() { this.renderSaveList(); $("mpSaveModal").style.display = "flex"; this._se("select"); },
   openHelp() { const m = $("mpHelpModal"); if (m) m.style.display = "flex"; if (window.SoundFX) SoundFX.play("select"); },
   closeHelp() { const m = $("mpHelpModal"); if (m) m.style.display = "none"; if (window.SoundFX) SoundFX.play("cancel"); },
@@ -17516,7 +17544,8 @@ const MpFlow = {
     const mem = (entry.members || []).map((m) => m.name + (m.ho ? `（HO${m.ho}）` : "")).join("、");
     return `<div class="mpMember"><b>${entry.memo || "（メモなし）"}</b>${fin ? " <span style='color:#e06666'>終了したセッション</span>" : ""}<br><span class="small">${entry.progress}／${new Date(entry.savedAt).toLocaleString("ja-JP")}<br>参加：${mem}</span><br>` +
       (bankName === "自ホスト" && Mp.role === "host" && Mp.phase === "game" ? `<button type="button" class="sub" onclick="MpFlow.${saveFn}(${idx})">上書きセーブ</button> ` : "") +
-      (!fin && !pick ? `<button type="button" onclick="MpFlow.startResume(${idx},'${bankName}')">このセーブで再開する部屋を作る</button>` : "") +
+      (!fin && !pick ? `<button type="button" onclick="MpFlow.startResume(${idx},'${bankName}')">このセーブで再開する部屋を作る</button> ` : "") +
+      (!pick ? `<button type="button" class="sub" onclick="MpFlow.deleteSave(${idx},'${bankName}')">セーブを消す</button>` : "") +
       `</div>`;
   },
   renderSaveList() {
@@ -17910,33 +17939,8 @@ window.mpPassiveShopHtml = function () {
   h += npcBuyAnnounceHtml();
   return h + "</div>";
 };
+window.addEventListener("load", () => { try { if (window.MpFlow) MpFlow.updateResumeBtn(); } catch (e) {} });
 /*MP19-END*/
-
-window.addEventListener("load", () => { try { if (window.MpFlow) MpFlow.updateResumeBtn(); } catch (e) {} });
-
-window.addEventListener("load", () => { try { if (window.MpFlow) MpFlow.updateResumeBtn(); } catch (e) {} });
-
-window.addEventListener("load", () => { try { if (window.MpFlow) MpFlow.updateResumeBtn(); } catch (e) {} });
-
-window.addEventListener("load", () => { try { if (window.MpFlow) MpFlow.updateResumeBtn(); } catch (e) {} });
-
-window.addEventListener("load", () => { try { if (window.MpFlow) MpFlow.updateResumeBtn(); } catch (e) {} });
-
-window.addEventListener("load", () => { try { if (window.MpFlow) MpFlow.updateResumeBtn(); } catch (e) {} });
-
-window.addEventListener("load", () => { try { if (window.MpFlow) MpFlow.updateResumeBtn(); } catch (e) {} });
-
-window.addEventListener("load", () => { try { if (window.MpFlow) MpFlow.updateResumeBtn(); } catch (e) {} });
-
-window.addEventListener("load", () => { try { if (window.MpFlow) MpFlow.updateResumeBtn(); } catch (e) {} });
-
-window.addEventListener("load", () => { try { if (window.MpFlow) MpFlow.updateResumeBtn(); } catch (e) {} });
-
-window.addEventListener("load", () => { try { if (window.MpFlow) MpFlow.updateResumeBtn(); } catch (e) {} });
-
-window.addEventListener("load", () => { try { if (window.MpFlow) MpFlow.updateResumeBtn(); } catch (e) {} });
-
-window.addEventListener("load", () => { try { if (window.MpFlow) MpFlow.updateResumeBtn(); } catch (e) {} });
 </script>
 <script>/* PWA: サービスワーカー登録（未配置・file://・検証環境では無害に失敗する） */
 try{ if("serviceWorker" in navigator){ window.addEventListener("load",function(){ try{ navigator.serviceWorker.register("sw.js").catch(function(){}); }catch(e){} }); } }catch(e){}
