@@ -430,7 +430,7 @@ img.trailer{width:100%;border-radius:8px;display:block}
 
 <div class="card hidden" id="consultCard"><h2>作戦会議 ― 相談</h2>
 <div id="consultAlert"></div><div id="opinions"></div>
-<p class="small" style="margin:4px 0">※方針相談はNPC向けの選択です（NPCの方針・庇う対象をここで決めます）。プレイヤーが担当するキャラクターは、自分の手番に直接行動を選んでください。</p>
+<p class="small" style="margin:4px 0">※方針相談はNPC向けの選択です（NPCの方針をここで決めます）。庇うは事前設定ではなく、攻撃を受けた時点でその場で判断します。プレイヤーが担当するキャラクターは、自分の手番に直接行動を選んでください。</p>
 <div class="grid" id="planForms"></div>
 <div style="margin-top:8px">全体の攻撃指示
 <select id="globalSel">
@@ -453,7 +453,7 @@ img.trailer{width:100%;border-radius:8px;display:block}
 <button id="resumeBtn">この方針で進める</button></div>
 <div style="margin-top:8px">庇う判断の割り込み
 <select id="guardModeSel" onchange="guardModeChange(this.value)">
-<option value="auto">割り込まない（設定どおり自動で庇う）</option>
+<option value="auto">割り込まない（記憶した判断どおり自動で庇う）</option>
 <option value="always">毎回、庇うか聞く</option>
 <option value="hp50">対象のHPが50%以下のときだけ聞く</option>
 <option value="hp30">対象のHPが30%以下のときだけ聞く</option>
@@ -468,7 +468,7 @@ img.trailer{width:100%;border-radius:8px;display:block}
 <option value="never">吸わない</option>
 </select>
 <br><span class="small">※特殊スキル適用時、またはHO5実装時かつ103号室攻略後のみ有効。おまかせのNPCが通常攻撃でSPを吸いに行く行動の取り方です（通常攻撃で吸収が起きる補正自体は、どの設定でも変わりません）。</span></div>
-<p class="small">方針はこのラウンドのNPC行動に使われます。味方が死にかけ／攻撃が外れる／倒しきれない等のイレギュラーが起きると、ラウンド途中でも相談が挟まります。庇う対象を設定すると、その相手が攻撃されたときだけDEX×5で庇う判定をします（行動は通常通り行えます／デフォルトは庇わない）。HP危険の警告は1戦闘につき1回だけ出ます。</p>
+<p class="small">方針はこのラウンドのNPC行動に使われます。味方が死にかけ／攻撃が外れる／倒しきれない等のイレギュラーが起きると、ラウンド途中でも相談が挟まります。庇うは、敵の攻撃が命中して味方が回避を失敗した時点でその場で判断します（通常の庇うはDEX×5判定。一度選んだ判断は記憶され、次回以降の初期判断になります）。HP危険の警告は1戦闘につき1回だけ出ます。</p>
 <div id="chatBox" style="border-top:1px dashed #555;margin-top:10px;padding-top:10px">
 <b>相談チャット</b><br><span class="small">指示はそのまま戦闘に反映されます。例：「Aから集中して倒そう」「SPは温存して」「全力で攻撃して」「通常攻撃のみで」「回復を優先して」／質問も可：「勝てそう？」「アナライズは？」「オラクルのゲージは？」「パッシブのEPは？」など／困ったら「どうすればいい？」で各自のおすすめを聞けます</span>
 <div id="chatLog" style="max-height:220px;overflow-y:auto;margin:8px 0"></div>
@@ -503,6 +503,20 @@ img.trailer{width:100%;border-radius:8px;display:block}
 <p>ニャルラトホテプ：『ククク……随分と疲れているようだね。無理をしなくていい。回復してから出直してきても構わないよ？』</p>
 <p class="small">このまま戦うか、一度作戦タイムに戻って回復するか選んでください。</p>
 <button onclick="finalFight()">このまま戦う</button> <button class="sub" onclick="finalBack()">作戦タイムに戻る（回復する）</button></div></section>
+<section id="finalGuardCard" class="hidden"><div class="card" style="border-color:#a68d3f"><h2>最終決戦の前に</h2>
+<p>この先は最終決戦です。<b>庇う判断の割り込み設定を、変えた方がいいかもしれません。</b></p>
+<p class="small">庇うは、敵の攻撃が命中して味方が回避を失敗した時点で、その場で判断する仕組みです。最後の戦いでは、ここぞの場面で確実に判断できる設定（例：「毎回、庇うか聞く」）も検討してください。戦闘が始まってからも、作戦会議や提案で変更できます。</p>
+<div>庇う判断の割り込み
+<select id="finalGuardSel">
+<option value="auto">割り込まない（記憶した判断どおり自動で庇う）</option>
+<option value="always">毎回、庇うか聞く</option>
+<option value="hp50">対象のHPが50%以下のときだけ聞く</option>
+<option value="hp30">対象のHPが30%以下のときだけ聞く</option>
+<option value="boss">ボス戦のときだけ聞く</option>
+<option value="boss50">ボス戦かつHP50%以下のときだけ聞く</option>
+</select></div>
+<p><button onclick="finalGuardGo()">この設定で最終決戦へ</button></p></div></section>
+
 <div class="card hidden" id="mapCard"><h2>アルディラ ― 部屋選択</h2>
 <div id="mapStatus" style="margin-bottom:10px"></div>
 <button class="sub" onclick="backToBetween()">作戦タイム（回復）に戻る</button>
@@ -4991,13 +5005,39 @@ window.startRoom = (bi) => {
 };
 
 window.finalFight = () => {
+  // 第15次 U1: 最終決戦の前に「庇う判断の割り込みを変えた方がいい」というアナウンスを出す。
+  // マルチでは MpFlow が全員確認の形式で出すため、ここでは出さない
+  if (!(window.Mp && Mp.role) && !S.finalGuardAnnounced) {
+    S.finalGuardAnnounced = true;
+    const gc = $("finalGuardCard");
+    if (gc) {
+      gc.classList.remove("hidden");
+      const sel = $("finalGuardSel");
+      if (sel) sel.value = S.guardPromptMode || "auto";
+      try { gc.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
+      return;
+    }
+  }
+  finalFightGo();
+};
+
+window.finalGuardGo = () => {
+  const sel = $("finalGuardSel");
+  if (sel) { S.guardPromptMode = sel.value; S.guardPromptTouched = true; }
+  const gc = $("finalGuardCard");
+  if (gc) gc.classList.add("hidden");
+  finalFightGo();
+};
+
+function finalFightGo() {
   SoundFX.play("finalEnter");
   $("finalChoice").classList.add("hidden");
   $("game").classList.remove("hidden");
   S.over = false;
   $("log").innerHTML = "";
   startBattle(S.pendingFinal);
-};
+}
+
 
 window.finalBack = () => {
   SoundFX.play("mapBack");
@@ -5268,6 +5308,16 @@ function startBattle(idx) {
       e.tie = t;
       usedTies.push(t);
       usedEff.push(e.dex + t);
+    }
+  }
+  if (b.final) {
+    // 第15次 T7: 最終決戦では、ニャルラトホテプのDEX修正値がハイドラとダゴンより必ず上になるよう保証する
+    // （同値の場合も含め、最大でない場合は最大値+0.01へ引き上げる。他の戦闘の処理には影響させない）
+    const ny = S.enemies.find((e) => e.baseName === "ニャルラトホテプ");
+    const others = S.enemies.filter((e) => e.baseName === "ハイドラ" || e.baseName === "ダゴン");
+    if (ny && others.length) {
+      const maxOther = Math.max(...others.map((e) => e.tie || 0));
+      if ((ny.tie || 0) <= maxOther) ny.tie = Math.round((maxOther + 0.01) * 100) / 100;
     }
   }
   log(`行動順を決定した（味方のDEX修正値は固定／敵の修正値は重複しないよう決定）。`, "sys");
@@ -5899,6 +5949,138 @@ function dealDamageSP(h5, dmg) {
   return d;
 }
 
+/* ===== 第15次 U1: 庇うの反応型化 =====
+   庇うは事前設定型を廃止し、「攻撃対象が確定し、敵の攻撃判定が成功し、対象者が回避を失敗した時点」で
+   その場で判断する反応型に変更した。一度選んだ判断は S.coverMemory に記憶され、戦闘を跨いで
+   次回以降の初期判断になる（自動適用と、プロンプトでの「前回の判断」表示）。
+   旧仕様の S.cover（事前設定）は初回だけ記憶へ移行する。移行の対応:
+   対象指定（数値）→ その対象への「庇う」／おまかせ（-1）→ 全対象への「庇う」／
+   fp・fp対象指定 → ファイナルプロテクトの「使う」／sp系 → セーブプロテクトの「使う」 */
+function coverMem() {
+  if (!S.coverMemory || typeof S.coverMemory !== "object") S.coverMemory = { n: {}, fp: {}, sp: {} };
+  if (!S.coverMemory.n) S.coverMemory.n = {};
+  if (!S.coverMemory.fp) S.coverMemory.fp = {};
+  if (!S.coverMemory.sp) S.coverMemory.sp = {};
+  // 旧 S.cover（事前設定）からの移行: まだ判断が記録されていない項目だけを、現在の設定から初期値として取り込む。
+  // 一度でも判断した項目はそちらが優先され、設定側の既定値で上書きされることはない
+  const cov = S.cover || {};
+  for (const c of S.party || []) {
+    const v = cov[c.ho];
+    if (typeof v === "number" && v > 0) { if (S.coverMemory.n[c.ho + ">" + v] === undefined) S.coverMemory.n[c.ho + ">" + v] = 1; }
+    else if (v === -1) {
+      if (c.ho === 2 && spOn() && !c.isPlayer) {
+        // NPC HO2の旧既定はファイナルプロテクトのおまかせ（fpState の仕様）。特殊スキルONの間は通常庇う候補にも入らないため、FP側へ種まく
+        for (const x of S.party) if (x.ho !== 2 && x.ho !== 5 && S.coverMemory.fp[x.ho] === undefined) S.coverMemory.fp[x.ho] = 1;
+      } else for (const t of S.party) if (t.ho !== c.ho && t.ho !== 5 && S.coverMemory.n[c.ho + ">" + t.ho] === undefined) S.coverMemory.n[c.ho + ">" + t.ho] = 1;
+    }
+    else if (typeof v === "string" && v.indexOf("fp") === 0) {
+      const tt = v.slice(2) ? +v.slice(2) : 0;
+      if (tt > 0) { if (S.coverMemory.fp[tt] === undefined) S.coverMemory.fp[tt] = 1; }
+      else for (const x of S.party) if (x.ho !== 2 && x.ho !== 5 && S.coverMemory.fp[x.ho] === undefined) S.coverMemory.fp[x.ho] = 1;
+    } else if (typeof v === "string" && v.indexOf("sp") === 0) {
+      const n = parseInt(v.slice(2), 10);
+      if (!isNaN(n) && n !== 5) { if (S.coverMemory.sp[n] === undefined) S.coverMemory.sp[n] = 1; }
+      else for (const x of S.party) if (x.ho !== 5 && S.coverMemory.sp[x.ho] === undefined) S.coverMemory.sp[x.ho] = 1;
+    }
+  }
+  return S.coverMemory;
+}
+// 反応型の通常庇う候補（事前設定は見ない・HO順）。HO5は通常の庇うができない。HO2は特殊スキルONの間はファイナルプロテクトで庇うため通常候補に入れない
+function reactiveCoverers(pc) {
+  return aliveParty()
+    .filter((c) => c !== pc && c.ho !== 5 && !c.fallen && !(S.coverUsed && S.coverUsed.has(c.ho)) && !(spOn() && c.ho === 2))
+    .sort((a, b) => a.ho - b.ho);
+}
+// ファイナルプロテクトがこの場面で使えるか（事前設定ではなく、残り回数とHO2の状態だけで決まる）
+function fpReactiveOk(pc) {
+  return spOn() && !S.fpUsed && pc.ho !== 2 && fpReady();
+}
+// セーブプロテクトがこの場面で使えるか（同上）
+function spReactiveOk(pc) {
+  return !!(window.ho5On && window.ho5On()) && pc.ho !== 5 && spReady();
+}
+// 記憶で自動適用するときの「ここぞ」という場面か（旧おまかせ発動条件を踏襲）
+function coverWorthFp(pc, atk, enemy, crit5, noCritDouble) {
+  const expDealt = Math.max(0, avgFull(atk.dmg) + avgFull(enemy.db || "0") - effArmPC(pc) - (enemy.dAtk ? 5 : 0));
+  return aliveEnemies().length <= 2 || pc.hp <= expDealt || Math.floor(expDealt / 2) >= 8 || (crit5 && !noCritDouble);
+}
+function coverWorthSp(pc, atk, enemy, crit5, noCritDouble) {
+  const expDealt = Math.max(0, avgFull(atk.dmg) + avgFull(enemy.db || "0") - effArmPC(pc) - (enemy.dAtk ? 5 : 0));
+  return aliveEnemies().length <= 2 || pc.hp <= expDealt || expDealt >= 8 || (crit5 && !noCritDouble);
+}
+// その対象についての判断が、すでに記憶されているか
+function coverMemHasTarget(ho) {
+  const mem = coverMem();
+  if (mem.fp[ho] !== undefined || mem.sp[ho] !== undefined) return true;
+  return Object.keys(mem.n).some((k) => k.endsWith(">" + ho));
+}
+// プロンプトで選んだ判断を記憶する（「庇わない」は提示した全選択肢について「しない」を記憶する）
+function coverMemRecordSingle(pc, choice, coverers, fpOk, spOk) {
+  const mem = coverMem();
+  if (choice === "fp") mem.fp[pc.ho] = 1;
+  else if (choice === "sp") mem.sp[pc.ho] = 1;
+  else if (typeof choice === "number" && choice > 0) mem.n[choice + ">" + pc.ho] = 1;
+  else if (choice === 0) {
+    for (const c of coverers) mem.n[c.ho + ">" + pc.ho] = 0;
+    if (fpOk) mem.fp[pc.ho] = 0;
+    if (spOk) mem.sp[pc.ho] = 0;
+  }
+}
+// プロンプトの答えを実際の庇う処理に移す（通常庇うはDEX×5判定）
+function applyCoverChoice(pc, choice) {
+  if (choice === "fp") return { victim: fpFire(pc), fp: true, sp: false };
+  if (choice === "sp") return { victim: spFire(pc), fp: false, sp: true };
+  if (typeof choice === "number" && choice > 0) {
+    const coverer = S.party.find((x) => x.ho === choice);
+    if (coverer) {
+      (S.coverUsed = S.coverUsed || new Set()).add(coverer.ho);
+      const kr = rnd(100);
+      const crate = coverer.stats.DEX * 5;
+      if (kr <= crate) {
+        log(`　${coverer.name}が${pc.name}を庇う！ [${kr}] vs DEX×5=${crate} 成功`, "good");
+        if (pc.isPlayer) S.thankCoverer = coverer.ho;
+        if (coverer.isPlayer && !pc.isPlayer) S.coveredByPlayer = pc.ho;
+        return { victim: coverer, fp: false, sp: false };
+      }
+      log(`　${coverer.name}が${pc.name}を庇おうとしたが間に合わなかった [${kr}] vs DEX×5=${crate} 失敗`);
+    }
+  } else if (choice === 0) log(`　庇わず、${pc.name}が攻撃を受ける`);
+  return { victim: pc, fp: false, sp: false };
+}
+// 単体攻撃への庇う判断（反応型の中核）: 割り込み設定が「聞く」条件に合うか、その対象の判断が未記憶なら聞く。
+// 聞かない場合は記憶された判断を自動で適用する（記憶が無い選択肢は使わない）
+async function resolveCoverSingle(enemy, pc, atk, crit5, noCritDouble) {
+  const coverers = reactiveCoverers(pc);
+  const fpOk = fpReactiveOk(pc), spOk = spReactiveOk(pc);
+  if (!coverers.length && !fpOk && !spOk) return { victim: pc, fp: false, sp: false };
+  const mem = coverMem();
+  const ask = guardPromptWanted(pc) || !coverMemHasTarget(pc.ho);
+  if (ask) {
+    const choice = await guardPromptChoice(enemy, pc, atk, coverers, fpOk, spOk);
+    coverMemRecordSingle(pc, choice, coverers, fpOk, spOk);
+    return applyCoverChoice(pc, choice);
+  }
+  if (fpOk && mem.fp[pc.ho] === 1 && coverWorthFp(pc, atk, enemy, crit5, noCritDouble)) return { victim: fpFire(pc), fp: true, sp: false };
+  if (spOk && mem.sp[pc.ho] === 1 && coverWorthSp(pc, atk, enemy, crit5, noCritDouble)) return { victim: spFire(pc), fp: false, sp: true };
+  const avgDmg = avgExpr(atk.dmg) + avgExpr(enemy.db || "0");
+  for (const coverer of coverers) {
+    if (mem.n[coverer.ho + ">" + pc.ho] !== 1) continue;
+    const expected = Math.max(0, Math.round(avgDmg) - effArmPC(coverer) - (enemy.dAtk ? 5 : 0));
+    if (coverer.hp <= expected) continue; // 平均ダメージで倒れる見込みなら庇わない（従来の安全策）
+    (S.coverUsed = S.coverUsed || new Set()).add(coverer.ho);
+    const kr = rnd(100);
+    const crate = coverer.stats.DEX * 5;
+    if (kr <= crate) {
+      log(`　${coverer.name}が${pc.name}を庇う！ [${kr}] vs DEX×5=${crate} 成功`, "good");
+      if (pc.isPlayer) S.thankCoverer = coverer.ho;
+      if (coverer.isPlayer && !pc.isPlayer) S.coveredByPlayer = pc.ho;
+      return { victim: coverer, fp: false, sp: false };
+    }
+    log(`　${coverer.name}が${pc.name}を庇おうとしたが間に合わなかった [${kr}] vs DEX×5=${crate} 失敗`);
+  }
+  return { victim: pc, fp: false, sp: false };
+}
+
 function eligibleCoverers(pc) {
   if (window.ho5On && window.ho5On() && pc.ho === 5) return [];
   return aliveParty()
@@ -5912,7 +6094,7 @@ function eligibleCoverers(pc) {
         (+S.cover[c.ho] === pc.ho || (+S.cover[c.ho] === -1 && pc.hp / pc.hpMax <= 0.5)) &&
         !(c.ho === 2 && fpState()),
     )
-    .sort((a, b) => b.hp - a.hp);
+    .sort((a, b) => a.ho - b.ho); // 第15次 T6: 庇う候補の表示順はHO順に統一する（自動で庇う場合の優先順位は pickCoverer 側で従来通りHP優先）
 }
 
 function guardPromptWanted(v) {
@@ -5945,28 +6127,49 @@ function guardPromptChoice(enemy, pc, atk, elig, fpOk, spOk) {
     const after = Math.max(0, avg - (pc.armorVal || 0));
     const ho2 = S.party.find((x) => x.ho === 2);
     const h5 = S.party.find((x) => x.ho === 5);
+    const mem = coverMem();
+    // 第15次 U1: 選択肢は「いま確定した攻撃」へのその場の判断として組み立てる（誰が・何で・誰を狙い、
+    // このまま受けるとどうなるかを示し、庇う人をその場で選ぶ）。前回の判断にはバッジを付ける
+    const badge = (on) => (on ? ` <b style="color:#ffe98a">（前回の判断）</b>` : "");
+    const hl = (on) => (on ? ` style="border-color:#ffe98a"` : "");
+    const noneBadge = coverMemHasTarget(pc.ho) && !elig.some((c) => mem.n[c.ho + ">" + pc.ho] === 1) && !(fpOk && mem.fp[pc.ho] === 1) && !(spOk && mem.sp[pc.ho] === 1);
     $("guardBody").innerHTML =
-      `<p><b>${enemy.name}の${atk.name}</b>が${pc.name}に命中（回避失敗）！ダメージを受ける前に庇えます。</p>
+      `<p><b>⚠ ${enemy.name}の「${atk.name}」が ${pc.name} に命中しようとしている！</b></p>
  <p class="small">${pc.name}：HP ${pc.hp}/${pc.hpMax}／このまま受けると平均約${after}ダメージ</p>
- ${elig.map((c) => `<button onclick="guardAnswer(${c.ho})">${c.name}が庇う（DEX×5=${c.stats.DEX * 5}%で判定・1ラウンド1回）</button>`).join(" ")}
- ${fpOk ? `<button onclick="guardAnswer('fp')">ファイナルプロテクト：${ho2.name}が庇う（判定不要・ダメージ半減・1戦闘1回）</button>` : ""}
- ${spOk ? `<button onclick="guardAnswer('sp')">セーブプロテクト：${h5.name}が庇う（判定不要・ダメージ全額＋追加コストHP${hasP(h5, "活力温存") ? 0 : 5}・この戦闘あと${3 - (S.spUses || 0)}回）</button>` : ""}
- <button class="sub" onclick="guardAnswer(0)">庇わない</button>`;
+ ${elig.map((c) => `<button onclick="guardAnswer(${c.ho})"${hl(mem.n[c.ho + ">" + pc.ho] === 1)}>${c.name}が庇う（DEX×5=${c.stats.DEX * 5}%で判定・1ラウンド1回）${badge(mem.n[c.ho + ">" + pc.ho] === 1)}</button>`).join(" ")}
+ ${fpOk ? `<button onclick="guardAnswer('fp')"${hl(mem.fp[pc.ho] === 1)}>ファイナルプロテクト：${ho2.name}が庇う（判定不要・ダメージ半減・1戦闘1回）${badge(mem.fp[pc.ho] === 1)}</button>` : ""}
+ ${spOk ? `<button onclick="guardAnswer('sp')"${hl(mem.sp[pc.ho] === 1)}>セーブプロテクト：${h5.name}が庇う（判定不要・ダメージ全額＋追加コストHP${hasP(h5, "活力温存") ? 0 : 5}・この戦闘あと${3 - (S.spUses || 0)}回）${badge(mem.sp[pc.ho] === 1)}</button>` : ""}
+ <button class="sub" onclick="guardAnswer(0)"${hl(noneBadge)}>庇わない${badge(noneBadge)}</button>
+ <p class="small">選んだ判断は記憶され、次回以降はその判断が初期判断になります（聞く頻度は作戦会議の「庇う判断の割り込み」で変えられます）。</p>`;
     $("guardCard").classList.remove("hidden");
+    try { const gc = $("guardCard"); if (gc && gc.scrollIntoView) gc.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
   });
 }
+
 
 function guardPromptAoE(e, atk, cands, spCands) {
   return new Promise((res) => {
     window._guardResolve = res;
     const h5 = S.party.find((x) => x.ho === 5);
-    $("guardBody").innerHTML = `<p><b>${e.name}の${atk.name}</b>（全体攻撃）が命中！プロテクトで1人だけ庇えます。</p>
- ${cands.map((o) => `<button onclick="guardAnswer(${o.pc.ho})">ファイナルプロテクト：${o.pc.name}を庇う（${o.dealt}ダメージを肩代わり・半減）</button>`).join(" ")}
- ${(spCands || []).map((o) => `<button onclick="guardAnswer('sp${o.pc.ho}')">セーブプロテクト：${h5 ? h5.name : "HO5"}が${o.pc.name}を庇う（ダメージ全額＋追加コストHP${h5 && hasP(h5, "活力温存") ? 0 : 5}）</button>`).join(" ")}
- <button class="sub" onclick="guardAnswer(0)">庇わない</button>`;
+    const mem = coverMem();
+    // 第15次 U1/T6: 全体攻撃でも「誰にどう飛んでくるか」を明示し、庇う対象をその場で選ぶ。候補ボタンの並びはHO順。
+    // 前回の判断にはバッジを付ける
+    const cs = [...(cands || [])].sort((a, b) => a.pc.ho - b.pc.ho);
+    const sps = [...(spCands || [])].sort((a, b) => a.pc.ho - b.pc.ho);
+    const badge = (on) => (on ? ` <b style="color:#ffe98a">（前回の判断）</b>` : "");
+    const hl = (on) => (on ? ` style="border-color:#ffe98a"` : "");
+    const noneBadge = (cs.length || sps.length) && !cs.some((o) => mem.fp[o.pc.ho] === 1) && !sps.some((o) => mem.sp[o.pc.ho] === 1) && (cs.some((o) => mem.fp[o.pc.ho] !== undefined) || sps.some((o) => mem.sp[o.pc.ho] !== undefined));
+    $("guardBody").innerHTML = `<p><b>⚠ ${e.name}の「${atk.name}」（全体攻撃）が命中しようとしている！</b></p>
+ <p class="small">プロテクトで1人だけ庇えます。${cs.concat(sps).map((o) => `${o.pc.name}：HP ${o.pc.hp}/${o.pc.hpMax}（${o.dealt}ダメージ）`).join("／")}</p>
+ ${cs.map((o) => `<button onclick="guardAnswer(${o.pc.ho})"${hl(mem.fp[o.pc.ho] === 1)}>ファイナルプロテクト：${o.pc.name}を庇う（${o.dealt}ダメージを肩代わり・半減）${badge(mem.fp[o.pc.ho] === 1)}</button>`).join(" ")}
+ ${sps.map((o) => `<button onclick="guardAnswer('sp${o.pc.ho}')"${hl(mem.sp[o.pc.ho] === 1)}>セーブプロテクト：${h5 ? h5.name : "HO5"}が${o.pc.name}を庇う（ダメージ全額＋追加コストHP${h5 && hasP(h5, "活力温存") ? 0 : 5}）${badge(mem.sp[o.pc.ho] === 1)}</button>`).join(" ")}
+ <button class="sub" onclick="guardAnswer(0)"${hl(noneBadge)}>庇わない${badge(noneBadge)}</button>
+ <p class="small">選んだ判断は記憶され、次回以降はその判断が初期判断になります。</p>`;
     $("guardCard").classList.remove("hidden");
+    try { const gc = $("guardCard"); if (gc && gc.scrollIntoView) gc.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
   });
 }
+
 
 function pickCoverer(pc, exclude) {
   if (window.ho5On && window.ho5On() && pc.ho === 5) return null;
@@ -6115,98 +6318,12 @@ async function doAttackOnPC(enemy, pc, atk) {
     SoundFX.play("dodge");
     return "dodged";
   }
-  // 庇う（設定した対象が攻撃されたときだけ判定）
-  let victim = pc;
-  let fpActive = false;
-  const fpS = fpState();
-  const fpArmed = fpS && !S.fpUsed && pc.ho !== 2 && (fpS.target === 0 || fpS.target === pc.ho) && fpReady();
-  let fpOk = fpArmed;
-  if (fpArmed && fpS.target === 0) {
-    // おまかせ: 小さい攻撃では使わず、ここぞという場面まで温存する
-    const expDealt = Math.max(0, avgFull(atk.dmg) + avgFull(enemy.db || "0") - effArmPC(pc) - (enemy.dAtk ? 5 : 0));
-    fpOk = aliveEnemies().length <= 2 || pc.hp <= expDealt || Math.floor(expDealt / 2) >= 8 || (crit5 && !noCritDouble);
-  }
-  let spActive = false;
-  const spS = spState();
-  const spArmed = spS && pc.ho !== 5 && (spS.target === 0 || spS.target === pc.ho) && spReady();
-  let spOk = spArmed;
-  if (spArmed && spS.target === 0) {
-    const pol = spS.policy || "auto";
-    if (pol === "auto") {
-      // おまかせ: FPと同じく「ここぞ」という場面まで温存する（肩代わり量は全額なので閾値はFPより低め）
-      const expDealt = Math.max(0, avgFull(atk.dmg) + avgFull(enemy.db || "0") - effArmPC(pc) - (enemy.dAtk ? 5 : 0));
-      spOk = aliveEnemies().length <= 2 || pc.hp <= expDealt || expDealt >= 8 || (crit5 && !noCritDouble);
-    } else if (pol === "all")
-      spOk = true; // 満遍なく庇う: 機会があれば常時発動
-    else if (pol === "low") {
-      const cs = S.party.filter((c) => c.ho !== 5 && !c.dead && !c.down && c.hp > 0);
-      spOk = cs.length > 0 && cs.every((c) => pc.hp / pc.hpMax <= c.hp / c.hpMax);
-    } // HPが低い味方を優先: 被弾者がHP割合最低のときだけ
-    else if (pol === "crit")
-      spOk = crit5; // 全体攻撃・クリティカルのみ: 単体攻撃ではクリティカルのときだけ
-    else if (pol === "rand") spOk = rnd(100) <= 50; // ランダムで庇う: 機会ごとに50%
-  }
-  const elig = eligibleCoverers(pc);
-  let decided = false;
-  if (guardPromptWanted(pc) && (elig.length || fpArmed || spArmed)) {
-    // 割り込み設定に合致すれば、ダメージ前に選択肢を出す
-    decided = true;
-    const choice = await guardPromptChoice(enemy, pc, atk, elig, fpArmed, spArmed);
-    if (choice === "fp") {
-      victim = fpFire(pc);
-      fpActive = true;
-    } else if (choice === "sp") {
-      victim = spFire(pc);
-      spActive = true;
-    } else if (choice > 0) {
-      const coverer = S.party.find((x) => x.ho === choice);
-      if (coverer) {
-        (S.coverUsed = S.coverUsed || new Set()).add(coverer.ho);
-        const kr = rnd(100);
-        const crate = coverer.stats.DEX * 5;
-        if (kr <= crate) {
-          log(`　${coverer.name}が${pc.name}を庇う！ [${kr}] vs DEX×5=${crate} 成功`, "good");
-          victim = coverer;
-          if (pc.isPlayer) S.thankCoverer = coverer.ho;
-          if (coverer.isPlayer && !pc.isPlayer) S.coveredByPlayer = pc.ho;
-        } else log(`　${coverer.name}が${pc.name}を庇おうとしたが間に合わなかった [${kr}] vs DEX×5=${crate} 失敗`);
-      }
-    } else log(`　庇わず、${pc.name}が攻撃を受ける`);
-  }
-  if (!decided) {
-    if (fpOk) {
-      victim = fpFire(pc);
-      fpActive = true;
-    } else if (spOk) {
-      victim = spFire(pc);
-      spActive = true;
-    }
-    {
-      const avgDmg = avgExpr(atk.dmg) + avgExpr(enemy.db || "0");
-      const tried = new Set();
-      while (!fpActive && !spActive) {
-        const coverer = pickCoverer(pc, tried);
-        if (!coverer) break;
-        const expected = Math.max(0, Math.round(avgDmg) - effArmPC(coverer) - (enemy.dAtk ? 5 : 0));
-        if (coverer.hp <= expected) {
-          tried.add(coverer.ho);
-          continue;
-        } // 平均ダメージで倒れる見込みなら庇わない
-        (S.coverUsed = S.coverUsed || new Set()).add(coverer.ho);
-        tried.add(coverer.ho);
-        const kr = rnd(100);
-        const crate = coverer.stats.DEX * 5;
-        if (kr <= crate) {
-          log(`　${coverer.name}が${pc.name}を庇う！ [${kr}] vs DEX×5=${crate} 成功`, "good");
-          victim = coverer;
-          if (pc.isPlayer) S.thankCoverer = coverer.ho;
-          if (coverer.isPlayer && !pc.isPlayer) S.coveredByPlayer = pc.ho;
-          break;
-        }
-        log(`　${coverer.name}が${pc.name}を庇おうとしたが間に合わなかった [${kr}] vs DEX×5=${crate} 失敗`);
-      }
-    }
-  }
+  // 第15次 U1: 庇うは反応型（対象確定・攻撃成功・回避失敗のこの時点で判断する。判断は記憶され次回以降の初期判断になる）
+  const rv = await resolveCoverSingle(enemy, pc, atk, crit5, noCritDouble);
+  let victim = rv.victim;
+  let fpActive = rv.fp;
+  let spActive = rv.sp;
+
   let dmg = rollExpr(atk.dmg, enemy.db);
   const diceTxt = LAST_DICE;
   const baseDmgST = dmg;
@@ -6369,16 +6486,20 @@ async function doAoEOnPCs(e, targets, atk) {
   }
   {
     const ho2 = S.party.find((x) => x.ho === 2);
-    const fpS = fpState();
-    const cands = outcomes.filter((o) => o.pc.ho !== 2 && fpS && (fpS.target === 0 || fpS.target === o.pc.ho));
-    if (ho2 && fpS && !S.fpUsed && cands.length && fpReady()) {
+    // 第15次 U1: 反応型。ファイナルプロテクトは事前設定ではなく、この場面で使えるかだけで候補になる
+    const cands = outcomes.filter((o) => fpReactiveOk(o.pc));
+    if (ho2 && cands.length) {
       let covered = null;
-      if (cands.some((o) => guardPromptWanted(o.pc))) {
-        const choice = await guardPromptAoE(e, atk, cands);
-        if (choice > 0) covered = cands.find((o) => o.pc.ho === choice) || null;
+      const mem = coverMem();
+      const ask = cands.some((o) => guardPromptWanted(o.pc)) || cands.some((o) => mem.fp[o.pc.ho] === undefined);
+      if (ask) {
+        const choice = await guardPromptAoE(e, atk, cands, []);
+        if (choice > 0) { covered = cands.find((o) => o.pc.ho === choice) || null; if (covered) mem.fp[covered.pc.ho] = 1; }
+        else if (choice === 0) for (const o of cands) mem.fp[o.pc.ho] = 0;
       } else {
-        covered = [...cands].sort((a, b) => a.pc.hp / a.pc.hpMax - b.pc.hp / b.pc.hpMax)[0];
-        if (covered && fpS.target === 0) {
+        const memCands = cands.filter((o) => mem.fp[o.pc.ho] === 1);
+        covered = memCands.length ? [...memCands].sort((a, b) => a.pc.hp / a.pc.hpMax - b.pc.hp / b.pc.hpMax)[0] : null;
+        if (covered) {
           const worth =
             aliveEnemies().length <= 2 ||
             covered.snap.hp <= covered.dealt ||
@@ -6420,27 +6541,25 @@ async function doAoEOnPCs(e, targets, atk) {
   }
   {
     const h5 = S.party.find((x) => x.ho === 5);
-    const spS2 = spState(); // HO5のセーブプロテクト（全体攻撃版）: FPと同じく1人を庇う。HO5自身は全体攻撃の対象にならないため、自分の分は発生しない
-    const spCands = outcomes.filter((o) => o.pc.ho !== 5 && spS2 && (spS2.target === 0 || spS2.target === o.pc.ho));
-    if (h5 && spS2 && spReady() && spCands.length) {
+    // 第15次 U1: 反応型。セーブプロテクトも事前設定ではなく、この場面で使えるかだけで候補になる（旧方針セレクトは廃止し、おまかせ条件＋記憶で判断する）
+    const spCands = outcomes.filter((o) => spReactiveOk(o.pc));
+    if (h5 && spCands.length) {
       let covered = null;
-      if (spCands.some((o) => guardPromptWanted(o.pc))) {
+      const mem = coverMem();
+      const ask = spCands.some((o) => guardPromptWanted(o.pc)) || spCands.some((o) => mem.sp[o.pc.ho] === undefined);
+      if (ask) {
         const choice = await guardPromptAoE(e, atk, [], spCands);
-        if (typeof choice === "string" && choice.indexOf("sp") === 0)
-          covered = spCands.find((o) => o.pc.ho === +choice.slice(2)) || null;
+        if (typeof choice === "string" && choice.indexOf("sp") === 0) { covered = spCands.find((o) => o.pc.ho === +choice.slice(2)) || null; if (covered) mem.sp[covered.pc.ho] = 1; }
+        else if (choice === 0) for (const o of spCands) mem.sp[o.pc.ho] = 0;
       } else {
-        covered = [...spCands].sort((a, b) => a.pc.hp / a.pc.hpMax - b.pc.hp / b.pc.hpMax)[0]; // 庇う対象は被弾者の中でHP割合が最も低い味方（全方針共通）
-        if (covered && spS2.target === 0) {
-          const pol = spS2.policy || "auto";
-          let ok = true;
-          if (pol === "auto")
-            ok =
-              aliveEnemies().length <= 2 ||
-              covered.snap.hp <= covered.dealt ||
-              covered.dealt >= 8 ||
-              (crit5 && !noCritDouble); // おまかせは「ここぞ」の場面だけ
-          else if (pol === "rand") ok = rnd(100) <= 50; // ランダムで庇う: 機会ごとに50%
-          // all（満遍なく）/ low（HP優先＝対象選択がそのまま方針）/ crit（全体攻撃は常に対象）: 常時発動
+        const memCands = spCands.filter((o) => mem.sp[o.pc.ho] === 1);
+        covered = memCands.length ? [...memCands].sort((a, b) => a.pc.hp / a.pc.hpMax - b.pc.hp / b.pc.hpMax)[0] : null; // 庇う対象は、使うと記憶された中でHP割合が最も低い味方
+        if (covered) {
+          const ok =
+            aliveEnemies().length <= 2 ||
+            covered.snap.hp <= covered.dealt ||
+            covered.dealt >= 8 ||
+            (crit5 && !noCritDouble); // おまかせは「ここぞ」の場面だけ
           if (!ok) covered = null;
         }
       }
@@ -7316,26 +7435,7 @@ function openConsult(reason) {
         .map((o) => `<div class="chat"><b>${o.c.name}（HO${o.c.ho}／${o.c.persona}）</b>：${o.txt}</div>`)
         .join("");
   $("planForms").innerHTML =
-    (isSoloBattle() ? [] : [...battleMembers()].sort((a, b) => a.ho - b.ho))
-      .map((c) => {
-        const others = battleMembers().filter((o) => o.ho !== c.ho && !(window.ho5On() && o.ho === 5));
-      const fpDef = c.ho === 2 && !c.isPlayer && spOn() && (!S.cover || S.cover[c.ho] === undefined); // 未設定のNPC HO2はFPおまかせが既定（fpStateと表示を一致させる）
-        return `<div><label>${c.isPlayer ? "あなた" : c.name}（HO${c.ho}）の庇う対象
-<select id="cover_${c.ho}" onchange="coverSelChange(${c.ho},this.value)">
-<option value="0" ${!S.cover || !S.cover[c.ho] ? (fpDef ? "" : "selected") : ""}>庇わない</option>
-${
-  c.ho === 5
-    ? c.spLearned
-      ? `<option value="sp" ${S.cover && S.cover[c.ho] === "sp" ? "selected" : ""} ${(S.spUses || 0) >= 3 ? "disabled" : ""}>セーブプロテクト：おまかせ（大ダメージ・味方が倒れる場面・敵が残り少ない終盤で自動使用／1戦闘3回・判定不要・ダメージ全額＋追加コストHP${hasP(c, "活力温存") ? 0 : 5}）${(S.spUses || 0) >= 3 ? " ※使用済み" : ""}</option>${c.isPlayer ? "" : `<option value="spAll" ${S.cover && S.cover[c.ho] === "spAll" ? "selected" : ""} ${(S.spUses || 0) >= 3 ? "disabled" : ""}>セーブプロテクト：満遍なく庇う（機会があれば常時発動）</option><option value="spLow" ${S.cover && S.cover[c.ho] === "spLow" ? "selected" : ""} ${(S.spUses || 0) >= 3 ? "disabled" : ""}>セーブプロテクト：HPが低い味方を優先</option><option value="spCrit" ${S.cover && S.cover[c.ho] === "spCrit" ? "selected" : ""} ${(S.spUses || 0) >= 3 ? "disabled" : ""}>セーブプロテクト：全体攻撃・クリティカルのみ</option><option value="spRand" ${S.cover && S.cover[c.ho] === "spRand" ? "selected" : ""} ${(S.spUses || 0) >= 3 ? "disabled" : ""}>セーブプロテクト：ランダムで庇う（機会ごとに50%）</option>`}${others.map((o) => `<option value="sp${o.ho}" ${S.cover && S.cover[c.ho] === "sp" + o.ho ? "selected" : ""} ${(S.spUses || 0) >= 3 ? "disabled" : ""}>セーブプロテクト：${o.name}（HO${o.ho}）を庇う${(S.spUses || 0) >= 3 ? " ※使用済み" : ""}</option>`).join("")}`
-      : `<option value="0" disabled>セーブプロテクトは未習得（物語の途中で身につきます）</option>`
-    : `
-${c.isPlayer ? "" : `<option value="-1" ${S.cover && +S.cover[c.ho] === -1 ? "selected" : ""}>おまかせ（HP半分以下の味方を自動で庇う）</option>`}
-${c.ho === 2 && spOn() ? `<option value="fp" ${S.cover && S.cover[c.ho] === "fp" ? "selected" : fpDef ? "selected" : ""} ${S.fpUsed ? "disabled" : ""}>ファイナルプロテクト：おまかせ（大ダメージ・味方が倒れる場面・敵が残り少ない終盤で自動使用／1戦闘1回・判定不要・半減）${S.fpUsed ? " ※使用済み" : ""}</option>${others.map((o) => `<option value="fp${o.ho}" ${S.cover && S.cover[c.ho] === "fp" + o.ho ? "selected" : ""} ${S.fpUsed ? "disabled" : ""}>ファイナルプロテクト：${o.name}（HO${o.ho}）を庇う${S.fpUsed ? " ※使用済み" : ""}</option>`).join("")}` : ""}
-${others.map((o) => `<option value="${o.ho}" ${S.cover && +S.cover[c.ho] === o.ho ? "selected" : ""}>${o.name}（HO${o.ho}）を庇う</option>`).join("")}`
-}
-</select></label></div>`;
-      })
-      .join("") +
+    (isSoloBattle() ? "" : `<p class="small">庇うは反応型になりました：敵の攻撃が命中して味方が回避を失敗した時点で、その場で庇うかどうかを判断します。一度選んだ判断は記憶され、次回以降の初期判断になります。聞く頻度は下の「庇う判断の割り込み」で変えられます。</p>`) +
     (isSoloBattle() ? [] : battleMembers().filter((c) => !c.isPlayer))
       .map(
         (c) => `<div><label>${c.name}（HO${c.ho}）の方針
@@ -9969,6 +10069,19 @@ function oracleTick(c) {
   }
 }
 
+// 第15次 T9: オラクルの宣言（発動待ち）は戦闘を跨がない。戦闘が終わったら宣言を取り消す。
+// ゲージはそのまま残す（満タンなら次の戦闘で改めて宣言できる）。宣言中に付く回避不可（noDodge）も一緒に解除する
+function resetOracleDeclarations(silent) {
+  if (typeof S === "undefined" || !S || !Array.isArray(S.party)) return;
+  for (const c of S.party) {
+    if (c.oracleDeclared) {
+      c.oracleDeclared = false;
+      c.noDodge = false;
+      if (!silent) log(`${c.name}のオラクル宣言は、戦闘の終了とともに取り消された（ゲージはそのまま）`, "sys");
+    }
+  }
+}
+
 function declareOracle(c) {
   c.oracleDeclared = true;
   c.noDodge = true;
@@ -11522,6 +11635,7 @@ function bumpResult(actor, crit, fumble, label, phase) {
 }
 
 function battleWon() {
+  resetOracleDeclarations(false); // 第15次 T9: 宣言中（発動前）に戦闘が終わったら、宣言は次の戦闘へ持ち越さない
   resetCover();
   SoundFX.play("victory");
   const b = BATTLES[S.battleIdx];
@@ -11751,6 +11865,7 @@ function battleWon() {
 }
 
 function battleLost() {
+  resetOracleDeclarations(false); // 第15次 T9: 敗北時も宣言はリセットする（ゲージはそのまま）
   resetCover();
   SoundFX.play("defeat");
   const b = BATTLES[S.battleIdx];
@@ -13320,7 +13435,7 @@ function applyDebug(lv) {
    - トランスポートは抽象化（PeerJS Cloud / ローカルループバック差し替え可）。
    - シングルプレイ側の既存コードには触れない（入口ボタンと本節の追加のみ）。
    ============================================================ */
-const MP_VERSION = "mp-1.11.0";
+const MP_VERSION = "mp-1.11.1";
 const MP_SPEC_MAX = 10; // 見学者の上限（荒らし・負荷対策／2026-12-04ユーザー指定）
 window.MP_VERSION = MP_VERSION;
 const MP_PEER_PREFIX = "whmp1-";
@@ -14887,7 +15002,9 @@ const Mp = {
       const stateText = m.spectator ? (m.state === "on" ? "見学中" : "切断") : (m.state === "on" ? "接続中" : "切断");
       const kick = this.role === "host" && !m.isHost && m.state === "on" ? ` <button type="button" class="sub" onclick="Mp.kickMember('${m.id}')">通報・退出</button>` : "";
       const exText = !m.spectator && m.ho ? ` ／ 探索者：${m.explorerSent ? "送信済み" : "未送信"}` : "";
-      return `<div class="mpMember${m.ready ? " ready" : ""}"><span class="mpdot ${dot}"></span><b>${m.spectator ? m.name : (this.displayName(m) || m.name)}</b>${m.isHost ? "（ホスト）" : ""}${m.spectator ? "（見学）" : ""} <span class="small">${stateText}${m.ready && !m.spectator ? " ／ 準備完了" : ""}${m.spectator ? "" : (m.ho ? ` ／ HO${m.ho}担当` : " ／ HO未定")}${exText}</span>${kick}</div>`;
+      // 第15次 T1: HO担当が決まる前は、希望の選択状態（選択済み／未選択）をメンバー欄に出す（全員の画面で同じ表示になる）
+      const wishText = !m.spectator && !m.ho ? (m.wish != null ? " ／ HO希望：選択済み" : " ／ HO希望：未選択") : "";
+      return `<div class="mpMember${m.ready ? " ready" : ""}"><span class="mpdot ${dot}"></span><b>${m.spectator ? m.name : (this.displayName(m) || m.name)}</b>${m.isHost ? "（ホスト）" : ""}${m.spectator ? "（見学）" : ""} <span class="small">${stateText}${m.ready && !m.spectator ? " ／ 準備完了" : ""}${m.spectator ? "" : (m.ho ? ` ／ HO${m.ho}担当` : " ／ HO未定")}${wishText}${exText}</span>${kick}</div>`;
     }).join("") || "<p class='small'>メンバーがいません。</p>";
   },
   // 立ち絵の任意送信：希望HOが決まったら、設定がオンのときだけ自分の立ち絵をホストへ送る（送らない場合の表示スタイルも一緒に送る）
@@ -15670,6 +15787,39 @@ const MpBattle = {
       const origNS = npcSpeakers;
       npcSpeakers = () => origNS().filter((c) => { const m = MpBattle.memberForHo(c.ho); return !(m && m.state === "on" && !m.spectator && !m.npcTakeover && !m.isHost); });
     }
+    // 第15次 T2: ゲスト側の battleMembers() は、ホストのスナップショットが伝える実際の戦闘参加者（battleHos）を正とする。
+    // ベースの battleMembers() はソロ戦の参加者を isPlayer のキャラとして返すが、ゲスト側では isPlayer が
+    // 「見ている本人」のHOへ付け替わるため、battlePartyHos の無い本編チュートリアル戦では、参加者の画面に
+    // 自分のキャラが戦っているように表示されていた（当事者ずれ）。覚醒戦（battlePartyHos あり）は従来通りで問題ない
+    if (typeof battleMembers === "function" && !this._bmWrapped) {
+      this._bmWrapped = true;
+      const origBM = battleMembers;
+      battleMembers = function () {
+        if (Mp.role === "guest" && MpBattle.guestActive && MpBattle._snapBattleHos && typeof S !== "undefined" && S && Array.isArray(S.party)) {
+          const ms = S.party.filter((c) => MpBattle._snapBattleHos.includes(c.ho));
+          if (ms.length) return ms;
+        }
+        return origBM();
+      };
+    }
+      // 第15次 U1: 庇う判断（反応型）の中継。単体攻撃の判断者は「対象キャラの担当プレイヤー」で、
+      // 担当が参加者ならその人の画面にプロンプトを出して回答を中継する。全体攻撃の判断はホスト
+      // （被弾者が複数いて担当が割れるため）。判断の提示中は全員の画面に状況を表示する
+      if (!this._guardWrapped && typeof window.guardPromptChoice === "function" && typeof window.guardPromptAoE === "function") {
+        this._guardWrapped = true;
+        this._origGuardChoice = window.guardPromptChoice;
+        this._origGuardAoE = window.guardPromptAoE;
+        window.guardPromptChoice = (enemy, pc, atk, elig, fpOk, spOk) => {
+          if (!(Mp.role === "host" && MpBattle.hostActive)) return MpBattle._origGuardChoice(enemy, pc, atk, elig, fpOk, spOk);
+          const owner = Mp.members.find((x) => x.ho === pc.ho && x.state === "on" && !x.spectator && !x.npcTakeover);
+          if (!owner || owner.isHost) return MpBattle._origGuardChoice(enemy, pc, atk, elig, fpOk, spOk);
+          return MpBattle.guardRelay({ kind: "single", enemy, pc, atk, elig, fpOk, spOk }, owner);
+        };
+        window.guardPromptAoE = (e, atk, cands, spCands) => {
+          if (!(Mp.role === "host" && MpBattle.hostActive)) return MpBattle._origGuardAoE(e, atk, cands, spCands);
+          return MpBattle.guardRelay({ kind: "aoe", e, atk, cands, spCands }, Mp.me());
+        };
+      }
     // M34: 戦闘ログは参加者もホストと同じように選択・閲覧できるようにする
     try { const lg = $("log"); if (lg) { lg.style.userSelect = "text"; lg.style.pointerEvents = "auto"; } } catch (e) {}
     if (window.Bgm) {
@@ -15682,6 +15832,8 @@ const MpBattle = {
     openConsult = (reason) => {
       // 戦闘の制限時間カウントは、行動選択時ではなく作戦会議の開始時点から始める
       if (Mp.role === "host" && MpBattle.hostActive) MpBattle._consultOpenedAt = Date.now();
+      // 第15次 T4: 前の会議でポーズしたまま閉じていた場合は、新しい会議の開始時点でポーズ状態を解除する（起点のずれ込み防止）
+      if (Mp.role === "host" && MpBattle._consultPausedAt) { MpBattle._consultPausedAt = null; Mp._hostBroadcast({ t: "timerAll", paused: false, consult: true }); }
       // イレギュラー行動時の作戦会議かどうか（ラウンド開始・行動前相談は対象外）
       const isIrr = !!reason && reason.indexOf("ラウンド開始") !== 0 && reason.indexOf("行動前") !== 0;
       // ラウンド開始時の作戦会議も全員確認制（mp-1.9.0）。行動前の相談（本人が開くもの）は対象外
@@ -15872,6 +16024,12 @@ const MpBattle = {
   beginRemoteTurn(c) {
     const m = this.memberForHo(c.ho);
     if (!m || m.state !== "on" || m.npcTakeover) { runQueue(); return; } // 抜けた／NPC化したキャラは待たずに自動行動へ
+    // 第15次 T4: 会議中にポーズしたまま手番へ移る場合は、停止していた時間を起点から差し引いて解除する
+    if (this._consultPausedAt) {
+      if (this._consultOpenedAt) this._consultOpenedAt += Date.now() - this._consultPausedAt;
+      this._consultPausedAt = null;
+      Mp._hostBroadcast({ t: "timerAll", paused: false, consult: true });
+    }
     // 制限時間は作戦会議の開始時点から数える（会議で考えた時間も制限時間に含む）。最低5秒は残す
     if (this._consultOpenedAt) {
       const limit0 = (Mp.settings && Mp.settings.battleTimerSec) || 60;
@@ -15917,7 +16075,28 @@ const MpBattle = {
     this.renderBar();
   },
   togglePause() {
-    const a = this.awaiting; if (!a || Mp.role !== "host") return;
+    if (Mp.role !== "host") return;
+    const a = this.awaiting;
+    if (!a) {
+      // 第15次 T4: 作戦会議フェーズのポーズ。制限時間は会議開始（_consultOpenedAt）を起点に数える仕様だが、
+      // 従来のポーズは入力待ち（awaiting）の間しか効かず、チュートリアル戦闘の会議中はホストが
+      // カウントダウンを止められなかった。再開時に起点と全員確認の期限を経過分だけ後ろへずらす
+      if (this._consultOpenedAt || this._consultPausedAt) {
+        if (window.SoundFX) SoundFX.play("select");
+        if (this._consultPausedAt) {
+          const shift = Date.now() - this._consultPausedAt;
+          this._consultPausedAt = null;
+          if (this._consultOpenedAt) this._consultOpenedAt += shift;
+          if (this._irr) { this._irr.deadline += shift; Mp._hostBroadcast({ t: "irrState", oks: this._irr.oks, deadline: this._irr.deadline, kind: this._irr.kind, mem: this._irrMembers().map((m) => m.id) }); }
+          Mp._hostBroadcast({ t: "timerAll", paused: false, consult: true });
+        } else {
+          this._consultPausedAt = Date.now();
+          Mp._hostBroadcast({ t: "timerAll", paused: true, consult: true });
+        }
+        this.renderBar();
+      }
+      return;
+    }
     if (window.SoundFX) SoundFX.play("select");
     if (a.paused && $("mpNpcModal").style.display === "flex") return; // 確認表示中の停止は解除しない
     if (a.paused) { a.deadline = Date.now() + a.remain; a.paused = false; }
@@ -15992,13 +16171,19 @@ const MpBattle = {
   },
   _irrStart(delegated, kind) {
     if (Mp.role !== "host" || !this.hostActive) return;
+    // 第15次 T3: チュートリアル戦闘（battleIdx 0＝個人戦闘）では全員確認を行わない。
+    // HO3・HO5の共同戦闘などで戦闘参加中の人間が2人以上いると全員確認が立ち、操作担当者以外の
+    // 確認（ホストが参加者の場合を含む）が必須になって、担当者が方針を決めても進行が止まることがあった。
+    // 個人戦闘は操作担当者だけで進める。通常戦闘（battleIdx 1以降）の全員確認は従来通り
+    if (typeof S !== "undefined" && S && S.battleIdx === 0) return;
     const mem = this._irrMembers();
     if (mem.length <= 1) return; // 人間の参加者がホストだけなら従来どおり
     const limit = (Mp.settings && Mp.settings.battleTimerSec) || 60;
     // 会議ごとに確認状態を必ず新規作成する（前の会議の確認・無効化状態を持ち越さない）
     this._irr = { oks: {}, deadline: Date.now() + limit * 1000, delegated: !!delegated, kind: kind || "irr" };
     this._resetResumeBtn(); // 前の会議で「確認済み」表示になっていたボタンを戻す
-    Mp._hostBroadcast({ t: "irrState", oks: {}, deadline: this._irr.deadline, kind: this._irr.kind });
+    // 第15次 T5: 確認が必要な参加者の一覧も一緒に送る（ゲスト側が古い画面状態で対象者を計算すると欠けるため）
+    Mp._hostBroadcast({ t: "irrState", oks: {}, deadline: this._irr.deadline, kind: this._irr.kind, mem: mem.map((m) => m.id) });
     this._renderIrrChecks();
     this.renderBar();
   },
@@ -16013,7 +16198,7 @@ const MpBattle = {
   _irrOk(memberId) {
     if (!this._irr || Mp.role !== "host") return;
     this._irr.oks[memberId] = true;
-    Mp._hostBroadcast({ t: "irrState", oks: this._irr.oks, deadline: this._irr.deadline });
+    Mp._hostBroadcast({ t: "irrState", oks: this._irr.oks, deadline: this._irr.deadline, kind: this._irr.kind, mem: this._irrMembers().map((m) => m.id) });
     this._renderIrrChecks();
     const mem = this._irrMembers();
     if (mem.every((m) => this._irr.oks[m.id])) this._irrFinish();
@@ -16031,6 +16216,7 @@ const MpBattle = {
   _irrTick() {
     // 制限時間内に確認しなかった参加者はNPC化する（既存のNPC化フローと同じ扱い・復帰ボタンあり）
     if (!this._irr || Mp.role !== "host") return;
+    if (this._consultPausedAt) return; // 第15次 T4: 会議ポーズ中は期限切れ判定をしない（期限は再開時に後ろへずれる）
     if (Date.now() < this._irr.deadline) return;
     let changed = false;
     for (const m of this._irrMembers()) {
@@ -16045,20 +16231,37 @@ const MpBattle = {
     // NPC化した人は確認対象から外れる。全員そろっていれば進める
     const mem = this._irrMembers();
     if (mem.every((m) => this._irr.oks[m.id])) this._irrFinish();
-    else if (!this._irr.oks[Mp.myId]) { /* ホスト自身が未確認なら、ホストの確認を待つ */ this._irr.deadline = Date.now() + 30000; Mp._hostBroadcast({ t: "irrState", oks: this._irr.oks, deadline: this._irr.deadline }); }
+    else if (!this._irr.oks[Mp.myId]) { /* ホスト自身が未確認なら、ホストの確認を待つ */ this._irr.deadline = Date.now() + 30000; Mp._hostBroadcast({ t: "irrState", oks: this._irr.oks, deadline: this._irr.deadline, kind: this._irr.kind, mem: this._irrMembers().map((m) => m.id) }); }
     this.renderBar();
   },
   _renderIrrChecks() {
-    // 第14次 B8: 「この方針で進める」ボタンの真隣に、誰が承認したか分かる枠を出す
+    // 第15次 T5: 承認状況枠の改善（第14次 B8の枠を置き換え）。
+    // ・表示順はHO順（HO1→HO5）に統一する
+    // ・対象は「確認が必要な参加者」だけに絞る（戦闘に参加していない参加者は出さない）
+    // ・承認済み／未承認を色付きのチップで並べ、一目で分かるようにする。自分の行動順以外の閲覧時も同じ表示
     const card = $("consultCard"); if (!card) return;
     let box = $("mpIrrChecks");
     const active = !!(this._irr || this._irrGuest);
     if (!active) { if (box) box.remove(); return; }
-    if (!box) { box = document.createElement("div"); box.id = "mpIrrChecks"; box.className = "small"; box.style.marginTop = "6px"; const rb = $("resumeBtn"); if (rb && rb.parentNode) rb.parentNode.insertBefore(box, rb.nextSibling); else card.appendChild(box); }
+    if (!box) { box = document.createElement("div"); box.id = "mpIrrChecks"; box.style.marginTop = "6px"; box.style.border = "1px solid #8a7a3a"; box.style.borderRadius = "8px"; box.style.padding = "6px 8px"; box.style.background = "rgba(166,141,63,.08)"; const rb = $("resumeBtn"); if (rb && rb.parentNode) rb.parentNode.insertBefore(box, rb.nextSibling); else card.appendChild(box); }
     const oks = (this._irr && this._irr.oks) || (this._irrGuestOks || {});
     const kind = (this._irr && this._irr.kind) || this._irrGuestKind || "irr";
-    const mem = Mp.members.filter((m) => m.state === "on" && !m.spectator && m.ho > 0);
-    box.innerHTML = (kind === "round" ? "ラウンド開始の確認：" : "イレギュラー対応の確認：") + mem.map((m) => `${oks[m.id] ? "☑" : "☐"} ${m.name}（HO${m.ho}）`).join("　");
+    let mem;
+    if (this._irr && Mp.role === "host") mem = this._irrMembers();
+    else if (this._irrGuestMem) mem = Mp.members.filter((m) => this._irrGuestMem.includes(m.id)); // ホストが送ってきた必須メンバー一覧を正とする
+    else {
+      const hos = (typeof battleMembers === "function" && typeof S !== "undefined" && S && Array.isArray(S.party)) ? new Set(battleMembers().map((c) => c.ho)) : null;
+      mem = Mp.members.filter((m) => m.state === "on" && !m.spectator && m.ho > 0 && !m.npcTakeover && (!hos || hos.has(m.ho)));
+    }
+    mem = [...mem].sort((a, b) => (a.ho || 99) - (b.ho || 99));
+    const chip = (m) => {
+      const ok = !!oks[m.id];
+      const style = ok
+        ? "display:inline-block;margin:2px 4px 2px 0;padding:2px 9px;border-radius:10px;border:1px solid #4caf7d;background:rgba(76,175,125,.20);color:#7ddba3;font-weight:700"
+        : "display:inline-block;margin:2px 4px 2px 0;padding:2px 9px;border-radius:10px;border:1px solid #888;background:rgba(128,128,128,.12);color:#bbb";
+      return `<span style="${style}">${ok ? "☑" : "☐"} ${m.name}（HO${m.ho}）${ok ? " 承認済み" : " 未承認"}</span>`;
+    };
+    box.innerHTML = `<div style="margin-bottom:2px"><b>${kind === "round" ? "ラウンド開始の確認：" : "イレギュラー対応の確認："}</b><span class="small">全員の承認で進みます</span></div>` + (mem.length ? mem.map(chip).join("") : "<span class='small'>対象者なし</span>");
   },
   // 第14次 P5: 作戦会議の開始時点から数える入力制限時間のカウント表記。
   // 第7次で「会議開始から数える」仕様にはなっていたが、残り時間の表示が画面のどこにも出ていなかった
@@ -16069,12 +16272,15 @@ const MpBattle = {
     let el = $("mpConsultTimer");
     const open = !card.classList.contains("hidden") && card.style.display !== "none";
     let remain = null;
+    // 第15次 T4: 会議ポーズ中は残り時間を止めた時点の値で固定表示する
+    const pausedAt = this._consultPausedAt || this._consultGuestPausedAt || null;
+    const nowEff = pausedAt || Date.now();
     if (open && Mp.phase === "game") {
       const limit = (Mp.settings && Mp.settings.battleTimerSec) || (Mp.settings && Mp.settings.timeLimit) || 60;
-      if (this._irr) remain = Math.max(0, Math.ceil((this._irr.deadline - Date.now()) / 1000));
-      else if (this._irrGuest && this._irrGuestDeadline) remain = Math.max(0, Math.ceil((this._irrGuestDeadline - Date.now()) / 1000));
-      else if (Mp.role === "host" && this._consultOpenedAt) remain = Math.max(0, Math.ceil((this._consultOpenedAt + limit * 1000 - Date.now()) / 1000));
-      else if (Mp.role === "guest" && this._consultGuestOpenedAt) remain = Math.max(0, Math.ceil((this._consultGuestOpenedAt + limit * 1000 - Date.now()) / 1000));
+      if (this._irr) remain = Math.max(0, Math.ceil((this._irr.deadline - nowEff) / 1000));
+      else if (this._irrGuest && this._irrGuestDeadline) remain = Math.max(0, Math.ceil((this._irrGuestDeadline - nowEff) / 1000));
+      else if (Mp.role === "host" && this._consultOpenedAt) remain = Math.max(0, Math.ceil((this._consultOpenedAt + limit * 1000 - nowEff) / 1000));
+      else if (Mp.role === "guest" && this._consultGuestOpenedAt) remain = Math.max(0, Math.ceil((this._consultGuestOpenedAt + limit * 1000 - nowEff) / 1000));
     }
     if (remain == null) { if (el) el.style.display = "none"; return; }
     if (!el) {
@@ -16084,7 +16290,7 @@ const MpBattle = {
       else card.appendChild(el);
     }
     el.style.display = "";
-    el.textContent = `⏳ 入力制限時間：残り ${remain} 秒（作戦会議の開始時点から数えています）`;
+    el.textContent = `⏳ 入力制限時間：残り ${remain} 秒（作戦会議の開始時点から数えています）${pausedAt || this._consultPausedShown ? "（一時停止中）" : ""}`;
   },
   irrConfirm() {
     // 会議の確認（第14次 B7で「方針を決定する」ボタンへ集約済み。本関数は互換のため残す）
@@ -16113,9 +16319,125 @@ const MpBattle = {
       const r = consultResume; consultResume = null; r();
     }
   },
+  /* ===== 第15次 U1: 庇う判断の中継 =====
+     判断中は全員の画面に「誰に攻撃が飛んでくるか」と判断者を表示する（見学者には出さない）。
+     制限時間（戦闘入力の制限時間）を過ぎたら、記憶した判断（無ければ庇わない）で自動決定して進行する。
+     これはターン入力待ちではないため、超過してもNPC化はしない。判断者が切断した場合も同じ扱い */
+  guardInfoSingle(p) {
+    const mem = (typeof coverMem === "function") ? coverMem() : { n: {}, fp: {}, sp: {} };
+    const pc = p.pc;
+    const avg = Math.round(avgExpr(p.atk.dmg) + avgExpr(p.atk.db || "0"));
+    const ho2 = S.party.find((x) => x.ho === 2), h5 = S.party.find((x) => x.ho === 5);
+    return {
+      kind: "single", enemyName: p.enemy.name, atkName: p.atk.name,
+      pcHo: pc.ho, pcName: pc.name, pcHp: pc.hp, pcHpMax: pc.hpMax,
+      after: Math.max(0, avg - (pc.armorVal || 0)),
+      elig: (p.elig || []).map((c) => ({ ho: c.ho, name: c.name, rate: c.stats.DEX * 5, mem: mem.n[c.ho + ">" + pc.ho] === 1 })),
+      fp: p.fpOk && ho2 ? { name: ho2.name, mem: mem.fp[pc.ho] === 1 } : null,
+      sp: p.spOk && h5 ? { name: h5.name, cost: hasP(h5, "活力温存") ? 0 : 5, left: 3 - (S.spUses || 0), mem: mem.sp[pc.ho] === 1 } : null,
+      noneMem: (typeof coverMemHasTarget === "function") && coverMemHasTarget(pc.ho) && !(p.elig || []).some((c) => mem.n[c.ho + ">" + pc.ho] === 1) && !(p.fpOk && mem.fp[pc.ho] === 1) && !(p.spOk && mem.sp[pc.ho] === 1),
+    };
+  },
+  guardInfoAoE(p) {
+    const mem = (typeof coverMem === "function") ? coverMem() : { n: {}, fp: {}, sp: {} };
+    const h5 = S.party.find((x) => x.ho === 5);
+    return {
+      kind: "aoe", enemyName: p.e.name, atkName: p.atk.name,
+      fpList: (p.cands || []).map((o) => ({ ho: o.pc.ho, name: o.pc.name, hp: o.pc.hp, hpMax: o.pc.hpMax, dealt: o.dealt, mem: mem.fp[o.pc.ho] === 1 })),
+      spList: (p.spCands || []).map((o) => ({ ho: o.pc.ho, name: o.pc.name, hp: o.pc.hp, hpMax: o.pc.hpMax, dealt: o.dealt, mem: mem.sp[o.pc.ho] === 1 })),
+      spName: h5 ? h5.name : "HO5", spCost: h5 && hasP(h5, "活力温存") ? 0 : 5,
+      noneMem: !!(((p.cands || []).some((o) => mem.fp[o.pc.ho] !== undefined) || (p.spCands || []).some((o) => mem.sp[o.pc.ho] !== undefined)) && !(p.cands || []).some((o) => mem.fp[o.pc.ho] === 1) && !(p.spCands || []).some((o) => mem.sp[o.pc.ho] === 1)),
+    };
+  },
+  guardRelay(p, decider) {
+    return new Promise((resolve) => {
+      const info = p.kind === "single" ? this.guardInfoSingle(p) : this.guardInfoAoE(p);
+      info.deciderName = decider ? (Mp.displayName(decider) || decider.name) : "";
+      let done = false;
+      const finish = (choice) => {
+        if (done) return; done = true;
+        if (this._guardPending && this._guardPending.finish === finish) this._guardPending = null;
+        Mp._hostBroadcast({ t: "guardHide" });
+        this.hideGuardCard();
+        resolve(choice);
+      };
+      this._guardPending = { finish, decider, p };
+      Mp._hostBroadcast({ t: "guardShow", info });
+      if (!decider || decider.id === Mp.myId) {
+        const pr = p.kind === "single" ? this._origGuardChoice(p.enemy, p.pc, p.atk, p.elig, p.fpOk, p.spOk)
+                                       : this._origGuardAoE(p.e, p.atk, p.cands, p.spCands);
+        Promise.resolve(pr).then((choice) => finish(choice));
+      } else {
+        this.showGuardView(info); // ホストの画面には閲覧表示
+        Mp._hostSend(decider.id, { t: "guardAsk", info });
+        const lim = Mp.settings && Mp.settings.timeLimit ? Mp.settings.timeLimit : 0;
+        if (lim > 0) setTimeout(() => { if (this._guardPending && this._guardPending.decider === decider) this.guardTimeout(); }, lim * 1000 + 3000);
+      }
+    });
+  },
+  guardDefaultChoice() {
+    const p = this._guardPending && this._guardPending.p;
+    if (!p) return 0;
+    const mem = (typeof coverMem === "function") ? coverMem() : { n: {}, fp: {}, sp: {} };
+    if (p.kind === "single") {
+      if (p.fpOk && mem.fp[p.pc.ho] === 1) return "fp";
+      if (p.spOk && mem.sp[p.pc.ho] === 1) return "sp";
+      for (const c of p.elig || []) if (mem.n[c.ho + ">" + p.pc.ho] === 1) return c.ho;
+      return 0;
+    }
+    for (const o of p.cands || []) if (mem.fp[o.pc.ho] === 1) return o.pc.ho;
+    for (const o of p.spCands || []) if (mem.sp[o.pc.ho] === 1) return "sp" + o.pc.ho;
+    return 0;
+  },
+  guardTimeout() {
+    const gp = this._guardPending; if (!gp) return;
+    if (typeof log === "function") log("　庇う判断の制限時間を過ぎたため、記憶した判断で自動決定しました");
+    gp.finish(this.guardDefaultChoice());
+  },
+  guardHtml(info, interactive) {
+    const badge = (on) => (on ? ` <b style="color:#ffe98a">（前回の判断）</b>` : "");
+    const hl = (on) => (on ? ` style="border-color:#ffe98a"` : "");
+    if (info.kind === "single") {
+      return `<p><b>⚠ ${info.enemyName}の「${info.atkName}」が ${info.pcName} に命中しようとしている！</b></p>
+ <p class="small">${info.pcName}：HP ${info.pcHp}/${info.pcHpMax}／このまま受けると平均約${info.after}ダメージ</p>` +
+        (interactive
+          ? info.elig.map((c) => `<button onclick="MpBattle.answerGuard(${c.ho})"${hl(c.mem)}>${c.name}が庇う（DEX×5=${c.rate}%で判定・1ラウンド1回）${badge(c.mem)}</button>`).join(" ") +
+            (info.fp ? ` <button onclick="MpBattle.answerGuard('fp')"${hl(info.fp.mem)}>ファイナルプロテクト：${info.fp.name}が庇う（判定不要・ダメージ半減・1戦闘1回）${badge(info.fp.mem)}</button>` : "") +
+            (info.sp ? ` <button onclick="MpBattle.answerGuard('sp')"${hl(info.sp.mem)}>セーブプロテクト：${info.sp.name}が庇う（判定不要・ダメージ全額＋追加コストHP${info.sp.cost}・この戦闘あと${info.sp.left}回）${badge(info.sp.mem)}</button>` : "") +
+            ` <button class="sub" onclick="MpBattle.answerGuard(0)"${hl(info.noneMem)}>庇わない${badge(info.noneMem)}</button>
+ <p class="small">選んだ判断は記憶され、次回以降はその判断が初期判断になります。</p>`
+          : `<p class="small">${info.deciderName} さんが庇うかどうかを判断しています…</p>`);
+    }
+    const list = info.fpList.concat(info.spList).map((o) => `${o.name}：HP ${o.hp}/${o.hpMax}（${o.dealt}ダメージ）`).join("／");
+    return `<p><b>⚠ ${info.enemyName}の「${info.atkName}」（全体攻撃）が命中しようとしている！</b></p>
+ <p class="small">プロテクトで1人だけ庇えます。${list}</p>` +
+      (interactive
+        ? info.fpList.map((o) => `<button onclick="MpBattle.answerGuard(${o.ho})"${hl(o.mem)}>ファイナルプロテクト：${o.name}を庇う（${o.dealt}ダメージを肩代わり・半減）${badge(o.mem)}</button>`).join(" ") +
+          info.spList.map((o) => ` <button onclick="MpBattle.answerGuard('sp${o.ho}')"${hl(o.mem)}>セーブプロテクト：${info.spName}が${o.name}を庇う（ダメージ全額＋追加コストHP${info.spCost}）${badge(o.mem)}</button>`).join(" ") +
+          ` <button class="sub" onclick="MpBattle.answerGuard(0)"${hl(info.noneMem)}>庇わない${badge(info.noneMem)}</button>
+ <p class="small">選んだ判断は記憶され、次回以降はその判断が初期判断になります。</p>`
+        : `<p class="small">${info.deciderName} さんが庇うかどうかを判断しています…</p>`);
+  },
+  showGuardView(info) {
+    if (Mp.spectator || !info) return;
+    const gb = $("guardBody"); if (gb) gb.innerHTML = this.guardHtml(info, false);
+    const gc = $("guardCard"); if (gc) gc.classList.remove("hidden");
+  },
+  showGuardAsk(info) {
+    if (!info) return;
+    const gb = $("guardBody"); if (gb) gb.innerHTML = this.guardHtml(info, true);
+    const gc = $("guardCard"); if (gc) { gc.classList.remove("hidden"); try { gc.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {} }
+    if (window.SoundFX) SoundFX.play("select");
+  },
+  answerGuard(choice) {
+    if (Mp.guestConn) Mp.guestConn.send({ t: "guardAnswer", choice });
+    this.hideGuardCard();
+  },
+  hideGuardCard() { const gc = $("guardCard"); if (gc) gc.classList.add("hidden"); },
   hostMemberGone(m) {
     // オラクルの判断を待っている最中に発動者が抜けたら、自動判断で進めて戦闘を止めない
     if (this._oraclePending && this._oraclePending.member === m) { const p = this._oraclePending; this._oraclePending = null; p.res(0); }
+    if (this._guardPending && this._guardPending.decider === m) this.guardTimeout(); // 第15次 U1: 判断者が切断したら記憶した判断で自動決定
     // ゲーム中の切断：そのHOはNPC引き継ぎ
     if (m.ho) {
       m.npcTakeover = true;
@@ -16192,6 +16514,10 @@ const MpBattle = {
         else if (msg.cmd === "force" && typeof window._oraDecideForce === "function") window._oraDecideForce();
         else if (msg.cmd === "back" && typeof window._oraBack === "function") window._oraBack();
       }
+    } else if (msg.t === "guardAnswer") {
+      // 第15次 U1: 庇う判断の中継回答。回答できるのは、その対象キャラの担当者だけ
+      const gp = this._guardPending;
+      if (gp && gp.decider === m) gp.finish(msg.choice);
     } else if (msg.t === "oracleAnswer") {
       // オラクル発動の判断中継：回答できるのは発動者本人だけ
       const p = this._oraclePending;
@@ -16247,7 +16573,10 @@ const MpBattle = {
   /* ===== スナップショット ===== */
   buildSnapshot() {
     const st = JSON.parse(stringifySafe(S));
-    delete st.logSegments;
+    // 第15次 T8: 戦闘中は送信量を抑えるため従来通りログ履歴を送らないが、戦闘以外の場面（作戦タイム等）では
+    // 戦闘ログ履歴（logSegments）も参加者へ届ける。参加者の作戦タイムで戦闘ログが見られなかった原因は、
+    // 表示側ではなく、この履歴データ自体が参加者へ一度も送られていなかったことだった
+    if (this.hostActive) delete st.logSegments;
     // 立ち絵：送信した参加者はそのデータを配る。送らない参加者は、本人が選んだ表示（シルエット／デフォルト）をマーカーで配る
     const P = {};
     for (const c of S.party || []) {
@@ -16286,6 +16615,10 @@ const MpBattle = {
       // 物語のドライバー（進められる人のHO）もスナップショットに含めて毎回渡す。
       // scene配信を取りこぼしても、次のスナップショットで参加者側のドライバー状態が自己回復するように（個人シーンの詰み対策）
       driverHo: (typeof MpFlow !== "undefined" && MpFlow.storyDriverHo && typeof S !== "undefined" && S && S.story && S.story.phase === "story") ? MpFlow.storyDriverHo() : 0,
+      // 第15次 T2: この戦闘に実際に参加しているキャラのHO一覧（ホスト側の battleMembers() の結果）。
+      // 本編チュートリアル戦のように battlePartyHos が無いソロ戦では、ゲスト側の battleMembers() が
+      // isPlayer の付け替えに引きずられて「見ている本人のキャラ」を返してしまい、当事者ずれが起きていた
+      battleHos: (typeof battleMembers === "function" && S && Array.isArray(S.party)) ? battleMembers().map((c) => c.ho) : null,
     };
   },
   sendSnapshot() {
@@ -16339,6 +16672,9 @@ const MpBattle = {
         return true;
       }
       case "snap": this.applySnapshot(msg); return true;
+      case "guardShow": if (Mp.role === "guest") this.showGuardView(msg.info); return true;
+      case "guardAsk": if (Mp.role === "guest") this.showGuardAsk(msg.info); return true;
+      case "guardHide": if (Mp.role === "guest") this.hideGuardCard(); return true;
       case "turn": {
         if (msg.ho === this.myHo && !this.npcFlags[this.myHo]) {
           this.deadline = msg.deadline; this.pausedShown = false;
@@ -16350,7 +16686,16 @@ const MpBattle = {
         return true;
       }
       case "timer": if (msg.ho === this.myHo) { this.deadline = msg.deadline; this.pausedShown = !!msg.paused; } this.renderBar(); return true;
-      case "timerAll": this.pausedShown = !!msg.paused; this.renderBar(); return true;
+      case "timerAll": {
+        if (msg.consult) {
+          // 第15次 T4: 作戦会議フェーズのポーズ同期（自分の手番のポーズ表示とは分けて扱い、
+          // 再開時は自分の会議タイマーの起点も停止していた分だけ後ろへずらす）
+          this._consultPausedShown = !!msg.paused;
+          if (msg.paused) { if (!this._consultGuestPausedAt) this._consultGuestPausedAt = Date.now(); }
+          else if (this._consultGuestPausedAt) { if (this._consultGuestOpenedAt) this._consultGuestOpenedAt += Date.now() - this._consultGuestPausedAt; this._consultGuestPausedAt = null; }
+        } else this.pausedShown = !!msg.paused;
+        this.renderBar(); return true;
+      }
       case "npcOn": this.npcFlags[msg.ho] = true; if (msg.ho === this.myHo) this.guestTurn = false; this.renderBar(); return true;
       case "npcOff": this.npcFlags[msg.ho] = false; this.renderBar(); return true;
       case "consultOpen": {
@@ -16362,11 +16707,11 @@ const MpBattle = {
         return true;
       }
       case "irrState": {
-        if (Mp.role === "guest") { this._irrGuest = true; this._irrGuestOks = msg.oks || {}; this._irrGuestKind = msg.kind || "irr"; this._renderIrrChecks(); this.renderBar(); }
+        if (Mp.role === "guest") { this._irrGuest = true; this._irrGuestOks = msg.oks || {}; this._irrGuestKind = msg.kind || "irr"; this._irrGuestDeadline = msg.deadline || null; this._irrGuestMem = Array.isArray(msg.mem) ? msg.mem : null; this._renderIrrChecks(); this.renderBar(); }
         return true;
       }
       case "irrDone": {
-        if (Mp.role === "guest") { this._irrGuest = false; this._irrGuestOks = {}; this._irrGuestKind = null; this._renderIrrChecks(); this._resetResumeBtn(); if (this._consultView) { this._consultView = false; const cc = $("consultCard"); if (cc) cc.classList.add("hidden"); } this.renderBar(); }
+        if (Mp.role === "guest") { this._irrGuest = false; this._irrGuestOks = {}; this._irrGuestKind = null; this._irrGuestDeadline = null; this._irrGuestMem = null; this._renderIrrChecks(); this._resetResumeBtn(); if (this._consultView) { this._consultView = false; const cc = $("consultCard"); if (cc) cc.classList.add("hidden"); } this.renderBar(); }
         return true;
       }
       case "consultClose": {
@@ -16394,6 +16739,7 @@ const MpBattle = {
       case "oracleWaitEnd": this._oracleWaiting = 0; this.renderBar(); return true;
       case "battleEnd": {
         this.guestActive = false; this.guestTurn = false;
+        this._snapBattleHos = null; // 第15次 T2: 戦闘参加者一覧は戦闘中だけ有効
         this._pendingConsult = null; this._pendingTurn = null;
         if (this._consultMine) { this._consultMine = false; const cc = $("consultCard"); if (cc) cc.classList.add("hidden"); }
         const g = $("game"); if (g) g.classList.add("hidden");
@@ -16478,7 +16824,11 @@ const MpBattle = {
     const flags = msg.flags || {};
     for (const k of Object.keys(flags)) window[k] = flags[k];
     const q = st.queue || [];
+    // 第15次 T8: 戦闘中スナップショットにはログ履歴が含まれないため、既に受け取っている履歴は保持する
+    const prevSegs = (typeof S !== "undefined" && S && Array.isArray(S.logSegments)) ? S.logSegments : null;
     S = st;
+    // 第15次 T2: 実際に戦っているキャラのHO一覧を保持する（ゲスト側 battleMembers のラッパーが参照する）
+    this._snapBattleHos = (Array.isArray(msg.battleHos) && msg.battleHos.length) ? msg.battleHos : null;
     // 「あなた（HO○）」の対応付けは、見ている本人のHOに合わせる（ホストのキャラが isPlayer のまま届くため付け替える）
     if (Mp.role === "guest" && Array.isArray(S.party)) for (const c of S.party) c.isPlayer = (c.ho === this.myHo);
     if (!S.portraits) S.portraits = {};
@@ -16495,7 +16845,7 @@ const MpBattle = {
       }
       Portraits.store.byHo = byHo;
     }
-    if (!S.logSegments) S.logSegments = [];
+    if (!S.logSegments) S.logSegments = prevSegs || [];
     S.queue = q.map((e) => ({ type: e.type, ref: e.type === "pc" ? S.party.find((c) => c.ho === e.ho) : S.enemies[e.ei], dex: e.dex, baseDex: e.baseDex, tie: e.tie }));
     this.npcFlags = msg.npcFlags || this.npcFlags;
     const g = $("game"); if (g) g.classList.remove("hidden");
@@ -16831,9 +17181,14 @@ const MpBattle = {
       txt = npcHos.length ? `NPCが操作中：${npcHos.map((h) => "HO" + h).join("、")}` : "相手のターンを待っています";
     }
     if (this._oracleWaiting && Mp.role === "guest" && !this._oracleRemote) txt = `HO${this._oracleWaiting} のオラクルの啓示を待っています…`; // 発動者の判断待ち（他の画面では進められない）
+    // 第15次 T4: 作戦会議フェーズでポーズしている間は、その状態をバーにも出す
+    if (Mp.role === "host" && this._consultPausedAt && !this.awaiting) txt = "作戦会議の制限時間を停止中です";
+    else if (Mp.role === "guest" && this._consultPausedShown && !this.guestTurn) txt = "ホストが作戦会議の制限時間を停止中です";
     st.textContent = txt;
-    $("mpTimerPauseBtn").style.display = Mp.role === "host" && this.awaiting ? "" : "none";
-    $("mpTimerPauseBtn").textContent = this.awaiting && this.awaiting.paused ? "タイマーを再開する" : "タイマーを止める";
+    // 第15次 T4: ポーズボタンは入力待ちの間だけでなく、作戦会議フェーズ（制限時間の起点がある間）も出す
+    const canPause = Mp.role === "host" && (this.awaiting || this._consultOpenedAt || this._consultPausedAt);
+    $("mpTimerPauseBtn").style.display = canPause ? "" : "none";
+    $("mpTimerPauseBtn").textContent = (this.awaiting && this.awaiting.paused) || this._consultPausedAt ? "タイマーを再開する" : "タイマーを止める";
     $("mpNpcBtn").style.display = Mp.role === "host" && this.awaiting ? "" : "none";
     $("mpReturnBtn").style.display = Mp.role === "guest" && this.npcFlags[this.myHo] ? "" : "none";
     // 全体指示の提案ボタン：チュートリアル戦闘では押せない／自分の提案中は「取り下げる」／投票の制限時間チェック
@@ -16910,6 +17265,16 @@ const MpFlow = {
     if (this.installed) return;
     this.installed = true;
     const F = this;
+    // 第15次 U1: 最終決戦の開始には「庇う判断の割り込みを変えた方がいい」というアナウンスを全員確認の形式で挟む
+    // （いつもの部屋選択と同じ確認画面。ホストはその場で割り込み設定を見直せる）
+    if (typeof window.finalFight === "function" && !this._finalFightWrapped) {
+      this._finalFightWrapped = true;
+      this._origFinalFight = window.finalFight;
+      window.finalFight = function () {
+        if (Mp.role === "host" && !F._finalGuardDone) { F._finalGuardDone = true; F.beginReadyCheck("finalGuard"); return; }
+        return F._origFinalFight();
+      };
+    }
     // 物語：場面ごとに「進められる人（ドライバー）」を決め、本人以外は進行ボタンを押せないようにする
     if (window.Story) {
       const oNext = window.Story.next, oSkip = window.Story.skip, oChoose = window.Story.choose;
@@ -17329,7 +17694,7 @@ const MpFlow = {
     if (Mp.role === "host") return;
     MpBattle.applySnapshot(msg);
     // 場面が戦闘以外へ移った時点で戦闘中フラグを落とす（見学者で残ると、戦闘終了後の画面遷移がホストと食い違う）
-    if (msg.scene !== "battle" && window.MpBattle) { MpBattle.guestActive = false; MpBattle.guestTurn = false; }
+    if (msg.scene !== "battle" && window.MpBattle) { MpBattle.guestActive = false; MpBattle.guestTurn = false; MpBattle._snapBattleHos = null; }
     this.scene = msg.scene;
     this._guestDriverHo = msg.driverHo || 0;
     const show = (id, on) => { const el = $(id); if (el) el.classList.toggle("hidden", !on); };
@@ -17402,6 +17767,12 @@ const MpFlow = {
             const ch = $("storyChoices");
             if (ch) for (const b of ch.querySelectorAll("button")) b.disabled = true;
           }
+        } else {
+          // 第15次 U2: 選択が解決済みなら、参加者側に残ったままの選択肢ボタンを消す
+          // （担当者本人はクリック時に消えるが、無効化されたボタンを見ていた他の参加者の画面には残り続けていた）
+          const ch = $("storyChoices");
+          if (ch && ch.innerHTML) ch.innerHTML = "";
+          this.choiceRelay = false;
         }
         if (typeof updateStoryButtons === "function") updateStoryButtons();
         return;
@@ -17416,6 +17787,11 @@ const MpFlow = {
       if (S.story.pendingChoice && !this.choiceRelay) {
         const ch = $("storyChoices");
         if (ch) for (const b of ch.querySelectorAll("button")) b.disabled = true;
+      } else if (!S.story.pendingChoice) {
+        // 第15次 U2: フォールバック経路でも、解決済みの選択肢は消す
+        const ch = $("storyChoices");
+        if (ch && ch.innerHTML) ch.innerHTML = "";
+        this.choiceRelay = false;
       }
     } catch (e) {}
   },
@@ -17480,6 +17856,7 @@ const MpFlow = {
     this.readyCheck = { mode: mode || "between", room: bi != null ? bi : null, title, answers: {} };
     Mp._hostBroadcast({ t: "readyCheck", room: this.readyCheck.room, title, mode: this.readyCheck.mode });
     this.renderReady();
+    if (this.readyCheck.mode === "finalGuard") { const sel = $("mpFinalGuardSel"); if (sel) sel.value = (typeof S !== "undefined" && S && S.guardPromptMode) || "auto"; }
     this._se("select"); // 確認画面の音は自分の端末だけ（見学者にも鳴らさない）
   },
   answerReady(yes) {
@@ -17495,7 +17872,7 @@ const MpFlow = {
     if (!this.readyCheck || !m || m.spectator) return;
     if (!yes) {
       Mp._hostBroadcast({ t: "readyCancel" });
-      Mp._sysChat(this.readyCheck.mode === "map" ? `${m.name} さんがまだ準備中です。部屋選択に戻ります。` : `${m.name} さんがまだ準備中です。作戦タイムに戻ります。`);
+      Mp._sysChat(this.readyCheck.mode === "map" ? `${m.name} さんがまだ準備中です。部屋選択に戻ります。` : this.readyCheck.mode === "finalGuard" ? `${m.name} さんがまだ準備中です。最終決戦への突入を中止しました。` : `${m.name} さんがまだ準備中です。作戦タイムに戻ります。`);
       this.readyCheck = null; this.renderReady();
       return;
     }
@@ -17509,7 +17886,12 @@ const MpFlow = {
     Mp._hostBroadcast({ t: "readyGo" });
     this.readyCheck = null; this.renderReady();
     this._se("confirm");
-    if (rc.mode === "map" && rc.room != null) {
+    if (rc.mode === "finalGuard") {
+      // 第15次 U1: ホストが確認画面で見直した割り込み設定を反映してから最終決戦へ
+      const sel = $("mpFinalGuardSel");
+      if (sel && typeof S !== "undefined" && S) { S.guardPromptMode = sel.value; S.guardPromptTouched = true; }
+      if (this._origFinalFight) this._origFinalFight();
+    } else if (rc.mode === "map" && rc.room != null) {
       this._entering = true;
       try { this._origStartRoom(rc.room); } finally { this._entering = false; }
     } else {
@@ -17532,7 +17914,11 @@ const MpFlow = {
     modal.style.display = "flex";
     $("mpReadyText").textContent = this.readyCheck.mode === "map"
       ? `「${this.readyCheck.title}」に突入します。全員の準備ができたらホストが突入します。`
-      : "作戦タイムの用事（回復・EPショップでの購入など）は済みましたか？全員が準備完了したら、ホストが突入してマップへ進みます。";
+      : this.readyCheck.mode === "finalGuard"
+        ? "この先は最終決戦です。庇う判断の割り込み設定を、変えた方がいいかもしれません。全員の準備ができたらホストが突入します。"
+        : "作戦タイムの用事（回復・EPショップでの購入など）は済みましたか？全員が準備完了したら、ホストが突入してマップへ進みます。";
+    const fgRow = $("mpFinalGuardRow");
+    if (fgRow) fgRow.style.display = (this.readyCheck.mode === "finalGuard" && Mp.role === "host") ? "" : "none";
     const ans = this.readyCheck.answers || {};
     $("mpReadyList").innerHTML = Mp.members.filter((x) => x.state === "on" && !x.spectator).map((m) => `<div class="mpMember${ans[m.id] ? " ready" : ""}"><span class="mpdot ${ans[m.id] ? "on" : "wait"}"></span>${Mp.displayName(m) || m.name}${m.isHost ? "（ホスト）" : ""} <span class="small">${ans[m.id] ? "準備完了" : "未回答"}</span></div>`).join("");
     const allReady = Mp.members.filter((x) => x.state === "on" && !x.spectator).every((m) => ans[m.id]);
@@ -17854,6 +18240,7 @@ const MpFlow = {
     for (const b of root.querySelectorAll("button")) {
       if (b.hasAttribute && b.hasAttribute("data-mpshop")) continue; // EPショップのHO別ボタンは担当制で別管理
       const oc = (b.getAttribute && b.getAttribute("onclick")) || "";
+      if (/Mp\.askLeave\(|MpFlow\.dissolveRoom\(/.test(oc)) continue; // 第15次 U3: 退出ボタンは回復担当でなくても押せる
       // 部屋選択・セーブ・もう一度遊ぶ・NPC購入の決定はホスト専用（担当でも参加者はグレーアウト）
       if (/showMap\(|askSaveGame\(|playAgain\(|resolveNpcBuy/.test(oc)) { b.disabled = true; b.dataset.mpHostOnly = "1"; continue; }
       if (!can && !b.disabled) { b.disabled = true; b.dataset.mpDis = "1"; }
@@ -17878,6 +18265,10 @@ const MpFlow = {
     if (Mp.role !== "guest" || this.scene !== "between") return;
     const btn = e.target && e.target.closest ? e.target.closest("#between button") : null;
     if (!btn) return;
+    // 第15次 U3: 「退出する」（Mp.askLeave）と「部屋を解散する」（MpFlow.dissolveRoom）は本人の退出操作。
+    // onclick が "Mp.askLeave()" の形で通常の中継パターン（^\w+\(）に一致せず破棄されていたため、ここで素通しする
+    const ocEarly = btn.getAttribute("onclick") || "";
+    if (/Mp\.askLeave\(|MpFlow\.dissolveRoom\(/.test(ocEarly)) return;
     if (btn.hasAttribute && btn.hasAttribute("data-mpshop")) {
       // EPショップのHO別ボタンは回復担当でなくても担当者本人が押せる（可否は MpShop とホストが判定する）
       e.stopPropagation(); e.preventDefault();
@@ -18827,6 +19218,17 @@ body.mpSpectating .passPart{opacity:.55;filter:grayscale(.65)}
 <div id="mpReadyModal" style="display:none" class="epmodal"><div class="card">
 <h3 style="margin-top:0">突入の準備確認</h3>
 <p id="mpReadyText"></p>
+<div id="mpFinalGuardRow" style="display:none">
+<p class="small">ホストはここで「庇う判断の割り込み」を見直せます。庇うは、敵の攻撃が命中して味方が回避を失敗した時点でその場で判断する仕組みです。最後の戦いでは、ここぞの場面で確実に判断できる設定（例：「毎回、庇うか聞く」）も検討してください。</p>
+<div>庇う判断の割り込み <select id="mpFinalGuardSel">
+<option value="auto">割り込まない（記憶した判断どおり自動で庇う）</option>
+<option value="always">毎回、庇うか聞く</option>
+<option value="hp50">対象のHPが50%以下のときだけ聞く</option>
+<option value="hp30">対象のHPが30%以下のときだけ聞く</option>
+<option value="boss">ボス戦のときだけ聞く</option>
+<option value="boss50">ボス戦かつHP50%以下のときだけ聞く</option>
+</select></div>
+</div>
 <div id="mpReadyList"></div>
 <p><button type="button" id="mpReadyOkBtn" onclick="MpFlow.answerReady(true)">準備完了</button>
 <button type="button" class="sub" id="mpReadyNgBtn" onclick="MpFlow.answerReady(false)">まだ</button>
