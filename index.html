@@ -1445,18 +1445,31 @@ function avgExpr(expr) {
 /* ================= 状態 ================= */
 let S = null;
 
+// 第14次 B10（マルチ版のみ）: 戦闘ログの各行に、そのログが出た時刻 [HH:MM]（日本時間）を左端の列として付ける。
+// 時刻は固定幅の span（.mplogt）＋本文 span（.mplogb）の flex 構成にし、本文の開始位置が全行で揃うようにする
+// （折り返した行は時刻列ぶんが空白になる形。スナップショット経由で参加者・見学者の画面にも同じ表示が届き、
+//  ログ履歴（logSegments）にも時刻付きで残る。セーブデータ自体にはログ本文は含まれないため影響しない）
+function mpLogTime() {
+  try {
+    return new Date().toLocaleTimeString("ja-JP", { timeZone: "Asia/Tokyo", hour: "2-digit", minute: "2-digit", hour12: false });
+  } catch (e) {
+    const d = new Date();
+    return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+  }
+}
 function log(html, cls = "") {
   const el = $("log");
   const d = document.createElement("div");
   if (cls) d.className = cls;
-  d.innerHTML = html;
+  const tsHtml = `<span class="mplogt">[${mpLogTime()}]</span><span class="mplogb">${html}</span>`;
+  d.innerHTML = tsHtml;
   el.appendChild(d);
   el.scrollTop = el.scrollHeight;
   try {
     if (S && S.logSegments) {
       if (!S.logSegments.length) S.logSegments.push({ title: "開始前", entries: [] });
       const seg = S.logSegments[S.logSegments.length - 1];
-      seg.entries.push(`<div class="${cls}">${html}</div>`);
+      seg.entries.push(`<div class="${cls}">${tsHtml}</div>`);
       if (seg.entries.length > 1500) seg.entries.splice(0, seg.entries.length - 1500);
     }
   } catch (e) {}
@@ -1778,6 +1791,22 @@ function statsFromCcofolia(obj) {
   }
   const skillLabels = { "\u5fdc\u6025\u624b\u5f53": "aid", "\u533b\u5b66": "med", "\u3053\u3076\u3057": "punch", "\u30d1\u30f3\u30c1": "punch", "\u3053\u3076\u3057\uff08\u30d1\u30f3\u30c1\uff09": "punch", "\u30ad\u30c3\u30af": "kick", "\u982d\u7a81\u304d": "head", "\u30de\u30fc\u30b7\u30e3\u30eb\u30a2\u30fc\u30c4": "martial", "\u30de\u30fc\u30b7\u30e3\u30eb\u30fb\u30a2\u30fc\u30c4": "martial", "\u6756": "club", "\u30ca\u30a4\u30d5": "knife" };
   { const gp = (data.params || []).find((x) => x.label === "\u6027\u5225"); const gr = data.gender != null ? data.gender : gp && isNaN(+gp.value) ? gp.value : null; const g = normalizeGender(gr); if (g) d.gender = g; }
+  // 第14次 G1: いあきゃらのココフォリア出力では、性別などのプロフィールは params ではなく memo（メモ欄の文章）に入る。
+  // 従来は memo を読んでいなかったため「性別：女」と書いてあっても性別欄に反映されなかった
+  if (!d.gender) {
+    const gk = data["\u6027\u5225"] != null ? data["\u6027\u5225"] : obj["\u6027\u5225"];
+    const g0 = normalizeGender(gk);
+    if (g0) d.gender = g0;
+  }
+  if (!d.gender) {
+    const memo = [data.memo, data.profile, data.note].filter((x) => typeof x === "string").join("\n");
+    const gm = memo.match(/(?:\u6027\u5225)[:：\s]*([^\s\n,、]{1,10})/);
+    if (gm) { const g = normalizeGender(gm[1]); if (g) d.gender = g; }
+  }
+  if (!d.gender) {
+    const gx3 = JSON.stringify(obj).match(/\u6027\u5225[^男女]{0,6}(女性|男性|女|男|中性)/);
+    if (gx3) { const g = normalizeGender(gx3[1]); if (g) d.gender = g; }
+  }
   for (const lb of Object.keys(skillLabels)) { const v = grab(lb); if (v != null && !isNaN(v) && d[skillLabels[lb]] == null) d[skillLabels[lb]] = clamp(v, 1, 99); }
   if (data.commands) {
     const cmap = {
@@ -7053,7 +7082,7 @@ function skillDetailHtml() {
       if (typeof window.ho5On === "function" && window.ho5On()) special = c.ho === 5 ? ho5Desc : "";
       else if (typeof spOn === "function" && spOn()) special = spDesc[c.ho] || "";
       const fun = typeof funOn === "function" && funOn() && c.funSkills && c.funSkills.length ? `<br><span class="small">お遊びスキル：${c.funSkills.join("、")}</span>` : "";
-      return `<div style="margin:8px 0;border-top:1px dashed #555;padding-top:6px"><b>${c.name}</b>（HO${c.ho}／${c.persona}）<br><span class="small">ペルソナ技能：${skills || "なし"}</span>${pass ? `<br><span class="small">パッシブスキル：<br>${pass}</span>` : `<br><span class="small">パッシブスキル：なし</span>`}${special ? `<br><span class="small">特殊スキル：${special}</span>` : ""}${fun}</div>`;
+      return `<div style="margin:8px 0;border-top:1px dashed #555;padding-top:6px"><b>${c.name}</b>（HO${c.ho}／${c.persona}）<br><span class="small">ペルソナ技能：${skills || "なし"}</span>${pass ? `<br><span class="small passPart">パッシブスキル：<br>${pass}</span>` : `<br><span class="small passPart">パッシブスキル：なし</span>`}${special ? `<br><span class="small">特殊スキル：${special}</span>` : ""}${fun}</div>`;
     })
     .join("");
   return (rows || "<p class=\"small\">（情報がありません）</p>") + passiveTipNote();
@@ -10174,7 +10203,7 @@ async function fireOracle(c) {
     resOracle(c, oHp, oSp);
   }
   const lines = logEl
-    ? [...logEl.children].slice(before).map((x) => x.textContent.replace(/&/g, "&amp;").replace(/</g, "&lt;"))
+    ? [...logEl.children].slice(before).map((x) => x.textContent.replace(/^\[\d{2}:\d{2}\]\s*/, "").replace(/&/g, "&amp;").replace(/</g, "&lt;"))
     : [];
   setGauge(c, 0);
   c.oracleDeclared = false;
@@ -12596,6 +12625,21 @@ function storyFmt(t) {
   }
   return String(t).replace(/\{(player|pper|ho[1-5]|per[1-5])\}/g, (m, k) => (map[k] !== undefined ? map[k] : m));
 }
+// 第14次 G2: 物語シーンで探索者（HOキャラ）が話すセリフのうち、一人称など口調が性別に依存する箇所を
+// そのキャラの性別設定に合わせて出し分ける。全HOセリフを監査した結果、一人称が性別依存だったのは
+// HO4の「ぼ、僕は……」の1箇所のみ（他は性別中立の「私」か、性別ではなくキャラクター性としての口調）。
+// NPC固有キャラ（安田・秋菜など）のセリフは対象外
+function storyGenderTone(text, key) {
+  if (!text || typeof S === "undefined" || !S || !S.party) return text;
+  let ho = 0;
+  const m = /^ho([1-5])$/.exec(key || "");
+  if (m) ho = +m[1];
+  else if (key === "player") { const pl = S.party.find((c) => c.isPlayer); ho = pl ? pl.ho : 0; }
+  if (!ho) return text;
+  const c = S.party.find((x) => x.ho === ho);
+  if (!c || c.gender !== "女性") return text;
+  return text.split("ぼ、僕は").join("わ、私は");
+}
 function storySpeakerOf(key) {
   // 話者キー → {name, img, slot, voice}
   if (key === "yasuda")
@@ -12689,6 +12733,7 @@ function storySlotImg(slot) {
 }
 
 function renderStoryHead() {
+  if (S && S.story && S.story.block === "farewell") ensureFarewellBlock(); // 第14次 P10
   const blk = STORY_BLOCKS[S.story.block];
   const t = $("storyTitle");
   if (t) t.textContent = blk ? storyFmt(blk.title || "ストーリー") : "ストーリー";
@@ -12729,7 +12774,7 @@ function pushStoryLine(ln) {
     h = { k: "n", text: storyFmt(ln.n) };
   } else {
     const sp = storySpeakerOf(ln.s);
-    h = { k: "s", name: sp.name, text: storyFmt(ln.t), voice: !!sp.voice };
+    h = { k: "s", name: sp.name, text: storyGenderTone(storyFmt(ln.t), ln.s), voice: !!sp.voice };
     if (sp.slot) {
       S.story.speaker = sp.slot;
       showSlot(sp.slot, sp.slot === "yasuda" || sp.slot === "akina" ? ln.f : null);
@@ -12759,6 +12804,7 @@ function renderStoryChoices(opts) {
   updateStoryButtons();
 } // 選択肢の提示中は「次へ」とスキップ系ボタンを隠す（Phase 12）
 function storyGoto(id) {
+  if (id === "farewell") ensureFarewellBlock(); // 第14次 P10: 別れのシーンは参加メンバーから組み立てる（全端末で同じ内容になる）
   if (id === "return1" && window.ho5On && window.ho5On()) id = "return1_5"; // HO5モードでは帰還場面はHO3・HO5二人の帰還になる（選択肢のgotoは共通のため、ここで読み替える）
   S.story.block = id;
   S.story.line = 0;
@@ -12776,6 +12822,12 @@ function storyGoto(id) {
 }
 function storyFinishBlock() {
   if (S.story.phase === "ending") {
+    // 第14次 P10: エンディング内でも chain があれば次のブロックへ進む（別れのシーン→エンディング本編）
+    const nxE = S.story.chain ? S.story.chain[S.story.block] : undefined;
+    if (nxE) {
+      storyGoto(nxE);
+      return true;
+    }
     finishEndingSequence();
     return false;
   } // 最終決戦勝利後のエンディングは、読み終えたらリザルト画面へ
@@ -12934,12 +12986,57 @@ function storySkipToTutorial() {
   }
   updateStoryButtons();
 }
+// 第14次 P10: ラスボス戦後のペルソナ別れのシーン（参加している全HO分を、その周回の顔ぶれで組み立てる）
+const FAREWELL_LINES = {
+  1: [
+    { s: "p1", t: "我が主よ。最後まで、その調べは乱れなかった。あなたの優しさが、この戦いを終わらせたのです" },
+    { s: "ho1", t: "ありがとう、オルフェウス。あなたがいてくれたから、みんなを守れたんだ" },
+    { s: "p1", t: "さらばです。あなたの進む道に、穏やかな調べがあらんことを" },
+  ],
+  2: [
+    { s: "p2", t: "見事なフィナーレだった、相棒。最後まで華麗に決めてくれたな" },
+    { s: "ho2", t: "へへ、当然だろ。アルセーヌと一緒なら、どんな舞台でも主役はこっちだ" },
+    { s: "p2", t: "ああ、異論はないさ。――さらばだ。表の世界でも、その調子でいくといい" },
+  ],
+  3: [
+    { s: "p3", t: "終わったな。お前は最後まで、自分の意志で道を選んだ。それが何よりの力だ" },
+    { s: "ho3", t: "イザナギ……ありがとう。迷った時、いつも背中を押してくれた" },
+    { s: "p3", t: "うむ。さらばだ、{ho3}。元の世界でも、顔を上げて進め" },
+  ],
+  4: [
+    { s: "p4", t: "ホー！　やったホー、勝ったホー！　ボク、ずっとドキドキしてたホー" },
+    { s: "ho4", t: "ジャックフロスト、ありがとう。怖かったけど、あなたが一緒で心強かった" },
+    { s: "p4", t: "えへへ、そう言ってもらえると嬉しいホー。――バイバイホー！　元気でいるホーよ" },
+  ],
+  5: [
+    { s: "p5", t: "お疲れさまでした。皆さんの声は、最後まで私に届いていましたよ" },
+    { s: "ho5", t: "ルキア、ありがとう。あなたの支えがあったから、ここまで来られました" },
+    { s: "p5", t: "ふふ、こちらこそ。――さようなら。どうか、お元気で" },
+  ],
+};
+function buildFarewellBlock() {
+  const lines = [{ n: "戦いが終わり、静けさが戻ってくる。帰る時が来た――その前に、彼らとの別れが残っていた。" }];
+  const hos = [...S.party].sort((a, b) => a.ho - b.ho);
+  for (const c of hos) {
+    const seg = FAREWELL_LINES[c.ho];
+    if (!seg) continue;
+    lines.push({ n: `――{per${c.ho}}が、{ho${c.ho}}の前に姿を現した。` });
+    for (const ln of seg) lines.push(Object.assign({}, ln));
+    lines.push({ n: `{per${c.ho}}は静かに微笑むと、光の中へ消えていった。` });
+  }
+  lines.push({ n: "すべての別れを終えた。残るのは、帰るべき場所への一歩だけだった。" });
+  return { title: "ペルソナとの別れ", lines };
+}
+function ensureFarewellBlock() {
+  if (typeof STORY_BLOCKS !== "undefined" && !STORY_BLOCKS.farewell && typeof S !== "undefined" && S && S.party) STORY_BLOCKS.farewell = buildFarewellBlock();
+}
 function startEndingSequence() {
   if (window.Bgm) Bgm.play("after");
   deleteSave(); // エンディング確定時点で従来通りセーブを破棄する（リザルト表示時にも呼ばれるが冪等）
+  ensureFarewellBlock(); // 第14次 P10: まずペルソナとの別れのシーンを挟み、その後にエンディング本編へ進む
   S.story = {
     phase: "ending",
-    block: "ending",
+    block: "farewell",
     line: 0,
     present: [],
     speaker: null,
@@ -12948,7 +13045,7 @@ function startEndingSequence() {
     pendingChoice: false,
     choiceOpts: null,
     extra: "",
-    chain: { ending: null },
+    chain: { farewell: "ending", ending: null },
   };
   for (const id of ["game", "between", "mapCard", "finalChoice"]) $(id).classList.add("hidden");
   $("story").classList.remove("hidden");
@@ -13223,7 +13320,7 @@ function applyDebug(lv) {
    - トランスポートは抽象化（PeerJS Cloud / ローカルループバック差し替え可）。
    - シングルプレイ側の既存コードには触れない（入口ボタンと本節の追加のみ）。
    ============================================================ */
-const MP_VERSION = "mp-1.10.3";
+const MP_VERSION = "mp-1.11.0";
 const MP_SPEC_MAX = 10; // 見学者の上限（荒らし・負荷対策／2026-12-04ユーザー指定）
 window.MP_VERSION = MP_VERSION;
 const MP_PEER_PREFIX = "whmp1-";
@@ -13304,6 +13401,10 @@ function mpWrapPeerConn(pc, id) {
   pc.on("data", (d) => { if (c._onMsg) { try { c._onMsg(typeof d === "string" ? JSON.parse(d) : d); } catch (e) {} } });
   pc.on("close", () => { if (!c._closeFired) { c._closeFired = true; if (c._onClose) c._onClose(); } });
   pc.on("error", () => { if (!c._closeFired) { c._closeFired = true; if (c._onClose) c._onClose(); } });
+  // 第14次 P6: タブを閉じる・回線が切れる等の急な切断では、DataConnection の close/error が
+  // 相手側で発火しないことがある（特にモバイルブラウザ）。ICE 状態の悪化も切断として扱い、
+  // ホスト側の切断処理（通知・NPC引き継ぎ・回復担当の引き継ぎ）が必ず動くようにする
+  try { pc.on("iceStateChanged", (st) => { if (st === "disconnected" || st === "failed" || st === "closed") { if (!c._closeFired) { c._closeFired = true; if (c._onClose) c._onClose(); } } }); } catch (e) {}
   return c;
 }
 const MpPeerJs = {
@@ -13646,6 +13747,9 @@ const Mp = {
     if (this.resumeEntry) { this.sessionId = this.resumeEntry.sessionId; this.saveSeq = this.resumeEntry.seq || 0; }
     else { this.sessionId = "sess-" + Date.now().toString(36) + Math.floor(Math.random() * 9999); this.saveSeq = 0; }
     this._conns = new Map();
+    // 第14次 P6: 切断検知の生存確認タイマー（close イベントが伝播しない環境でも、無応答が続いた接続を切断として処理する）
+    if (this._liveTimer) clearInterval(this._liveTimer);
+    this._liveTimer = setInterval(() => { try { this._hostLivenessTick(); } catch (e) {} }, 5000);
     this.closeModals();
     this._showLobby();
     this._sysChat("部屋を作成しました。部屋コードは " + this.code + " です。");
@@ -13864,6 +13968,8 @@ const Mp = {
   specCount() { return this.members.filter((m) => m.spectator && m.state === "on").length; },
   _hostOnMsg(conn, msg) {
     if (!msg || !msg.t) return;
+    conn._lastSeen = Date.now(); // 第14次 P6: 生存確認（どのメッセージでも受信時刻を更新する）
+    if (msg.t === "ping") return; // 生存確認だけが目的のメッセージ
     if (msg.t === "join") return this._hostJoin(conn, msg);
     if (msg.t === "joinCancel") {
       // 参加申請中（承認待ち）の人が参加画面から離れた：申請を取り消して一覧から消す
@@ -13879,12 +13985,18 @@ const Mp = {
     else if (msg.t === "diceBattleRun") { /* ホスト専用操作のため無視 */ }
     else if (msg.t === "hoConfirm") { /* ホスト専用操作のため無視 */ }
     else if (msg.t === "ready") { if (m.spectator || !m.explorerSent) return; m.ready = !!msg.ready; if (window.SoundFX) SoundFX.play("select"); this._hostPushState(); }
+    else if (msg.t === "rename") { const nn = String(msg.name || "").trim().slice(0, 20); if (nn) this._applyRename(m, nn); }
     else if (msg.t === "chat") {
       // 見学者は、見学形態が「チャット可」以上のときだけ書き込める
       if (m.spectator && !(this.settings.spec === "chat" || this.settings.spec === "join")) return;
       this._relayChat(m, String(msg.text || "").slice(0, 500), ["main", "free", "spec"].includes(msg.ch) ? msg.ch : "main");
     }
-    else if (msg.t === "portrait") { m.portraitOn = !!msg.on; m.portraitStyle = msg.style === "default" ? "default" : "silhouette"; this._portraits[m.id] = msg.on ? (msg.data || null) : null; this._applyPortraitToStore(m); this._hostPushState(); }
+    else if (msg.t === "portrait") {
+      // 第14次 P9: 送信設定ONだが端末にデータが無いだけ（再開直後など）の場合は「未設定」として扱い、
+      // セーブから復元されたラン内の立ち絵をシルエットで潰さない。明示的に送らない設定のときだけ従来通り反映する
+      if (msg.want && !msg.data) { m._portraitPending = true; m.portraitStyle = msg.style === "default" ? "default" : "silhouette"; this._hostPushState(); }
+      else { m.portraitOn = !!msg.on; m.portraitStyle = msg.style === "default" ? "default" : "silhouette"; this._portraits[m.id] = msg.on ? (msg.data || null) : null; m._portraitSet = true; m._portraitPending = false; this._applyPortraitToStore(m); this._hostPushState(); }
+    }
     else if (msg.t === "explorer") { this._hostExplorer(m, msg.data); }
     else if (msg.t === "specJoin") { this._hostSpecJoinRequest(m, msg.name, msg.ho); }
     else if (msg.t === "hoConfirmSettle") { /* ホスト専用操作のため無視 */ }
@@ -13919,6 +14031,16 @@ const Mp = {
       this._hostAcceptSpectator(conn, name);
       return;
     }
+    // 第14次 P12: ゲーム中に同名メンバーの古い接続が死んだまま残っていると、HOが「使用中」のままになり
+    // 本人が同じ部屋コードで入り直しても「空いているHO枠がありません」で弾かれてしまう。
+    // 再入室の判定より先に、その古い接続の退出処理を通して枠を空ける（生存確認は ping が10秒ごとに届く前提で20秒）
+    if (this.phase === "game") {
+      const stale = this.members.find((x) => x.state === "on" && !x.spectator && !x.isHost && x.name === name);
+      if (stale) {
+        const oc = this._conns.get(stale.id);
+        if (oc && !oc._mpCleaned && oc._lastSeen && Date.now() - oc._lastSeen > 20000) this._hostOnClose(oc);
+      }
+    }
     // ゲーム進行中の再接続：切断中の同名メンバーがいれば、その枠に復帰する
     if (this.phase === "game" && window.MpBattle) {
       const off = this.members.find((x) => x.state === "off" && x.name === name && !x.spectator);
@@ -13945,6 +14067,9 @@ const Mp = {
       conn.send({ t: "pending" });
       this._sysChat(`${name} さんが途中参加を希望しています。承認するとHO${free.ho}を引き継いで参加します。`);
       if (window.SoundFX) SoundFX.play("select");
+      // 第14次 P17: 途中参加の承認は、ホストの画面中央のウィンドウでも行えるようにする
+      // （ロビーの申請一覧はゲーム中は見えないため、気づけないことがあった）
+      this._showMidJoinModal(this.pending[this.pending.length - 1]);
       this._hostPushState();
       return;
     }
@@ -13963,6 +14088,8 @@ const Mp = {
     this._hostAccept(conn, name);
   },
   _hostAcceptMidJoin(conn, name) {
+    // 第14次 S5: チュートリアル戦闘中の途中参加も受け付けない
+    if (this._tutorialBattleNow()) { try { conn.send({ t: "joinResult", ok: false, reason: "tutorial", text: "チュートリアル戦闘中は参加できません。戦闘が終わってから入室してください。" }); } catch (e) {} setTimeout(() => conn.close(), 30); return; }
     const taken = new Set(this.members.map((x) => x.ho).filter((h) => h > 0));
     const partyArr = (typeof S !== "undefined" && S && Array.isArray(S.party) ? S.party : []);
     let free = partyArr.find((c) => !taken.has(c.ho));
@@ -14020,6 +14147,8 @@ const Mp = {
   },
   _hostSpecJoinRequest(m, reqName, reqHo) {
     if (!m.spectator || (this.settings.spec || "none") !== "join") return;
+    // 第14次 S5: チュートリアル戦闘中は参加申請を受け付けない（ホスト側の担保）
+    if (this._tutorialBattleNow()) { this._hostSend(m.id, { t: "specJoinResult", ok: false, text: "チュートリアル戦闘中は参加できません。戦闘が終わってから申請してください。" }); if (window.SoundFX) SoundFX.play("cancel"); return; }
     if (this.pending.some((p) => p.specJoin && p.memberId === m.id)) return;
     // 満員のときは希望自体を受け付けず、本人へ満員ダイアログを返す
     let full = false;
@@ -14055,6 +14184,8 @@ const Mp = {
     const m = this.members.find((x) => x.id === p.memberId);
     if (!m) return;
     if (!ok) { this._hostSend(m.id, { t: "specJoinResult", ok: false }); Mp._sysChat(`${this._specLabel(m.name)}さんの参加希望は見送られました。`); this._hostPushState(); return; }
+    // 第14次 S5: 申請後にチュートリアル戦闘が始まっていたら、承認しても参加させない
+    if (this.phase === "game" && this._tutorialBattleNow()) { this._hostSend(m.id, { t: "specJoinResult", ok: false, text: "チュートリアル戦闘中は参加できません。戦闘が終わってから申請してください。" }); Mp._sysChat("チュートリアル戦闘中のため、参加希望は見送られました。"); this._hostPushState(); return; }
     // 申請時に指定された名前へ変更する（重複する場合は数字を付けて一意化）
     if (p.wantName) m.name = this._uniqueName(p.wantName, m.id);
     if (this.phase === "game") {
@@ -14117,10 +14248,36 @@ const Mp = {
     this._lobbySfx("joinPlayer"); // A1: 新規「参加者」入室を全員に知らせる
     this._hostPushState();
   },
+  // 第14次 P17: 途中参加の承認モーダル（ホストの画面中央に出す。他の承認フローと見た目・操作を揃える）
+  _showMidJoinModal(p) {
+    if (!p || this.role !== "host") return;
+    this._midJoinPendingId = p.id;
+    const taken = new Set(this.members.map((x) => x.ho).filter((h) => h > 0));
+    const partyArr = (typeof S !== "undefined" && S && Array.isArray(S.party) ? S.party : []);
+    const free = partyArr.find((c) => !taken.has(c.ho));
+    const prevHo = this._leftHos && this._leftHos[p.name];
+    const ho = prevHo && !taken.has(prevHo) ? prevHo : (free ? free.ho : 0);
+    const t = $("mpMidJoinText"); if (t) t.textContent = `${p.name} さんが途中参加を希望しています。${ho ? `承認するとHO${ho}を引き継いで参加します。` : ""}`;
+    const m = $("mpMidJoinModal"); if (m) m.style.display = "flex";
+  },
+  _midJoinAnswer(ok) {
+    const m = $("mpMidJoinModal"); if (m) m.style.display = "none";
+    const pid = this._midJoinPendingId; this._midJoinPendingId = null;
+    if (pid) this.approvePending(pid, ok);
+    const next = this.pending.find((p) => p.midJoin);
+    if (next) this._showMidJoinModal(next);
+  },
   approvePending(pid, ok) {
     const i = this.pending.findIndex((p) => p.id === pid);
     if (i < 0) return;
     const p = this.pending.splice(i, 1)[0];
+    // 第14次 P17: 一覧側から回答された場合も、中央モーダルを閉じて次の申請があれば出し直す
+    if (this._midJoinPendingId === pid) {
+      this._midJoinPendingId = null;
+      const mm = $("mpMidJoinModal"); if (mm) mm.style.display = "none";
+      const next = this.pending.find((x) => x.midJoin);
+      if (next) this._showMidJoinModal(next);
+    }
     if (window.SoundFX) SoundFX.play(ok ? "confirm" : "cancel");
     if (p.specJoin) { this.approveSpecJoin(p, ok); this._renderLobby(); return; }
     if (!ok) {
@@ -14294,6 +14451,21 @@ const Mp = {
   closeDiceResult() { const md = $("mpDiceResultModal"); if (md) md.style.display = "none"; if (window.SoundFX) SoundFX.play("select"); },
   showNotice(text) { const t = $("mpNoticeText"); if (t) t.textContent = text; const m = $("mpNoticeModal"); if (m) m.style.display = "flex"; },
   closeNotice() { const m = $("mpNoticeModal"); if (m) m.style.display = "none"; },
+  // 第14次 P6/P7: 生存確認。参加済み接続から一定時間（30秒）何も届かなければ、切断として _hostOnClose を実行する
+  // （PeerJS の close が伝播しない急な切断でも、通知・NPC引き継ぎ・回復担当の引き継ぎが動くようにするため）
+  _hostLivenessTick() {
+    if (this.role !== "host") return;
+    const now = Date.now();
+    this.members.slice().forEach((m) => {
+      if (m.isHost || m.state !== "on") return;
+      const conn = this._conns.get(m.id);
+      if (!conn) return;
+      if (conn._lastSeen && now - conn._lastSeen > 30000) {
+        this._hostOnClose(conn);
+        try { conn.close(); } catch (e) {}
+      }
+    });
+  },
   _hostOnClose(conn) {
     if (conn._mpCleaned) return; // 退出処理は1回だけ（leave受信とcloseイベントの二重発火対策）
     conn._mpCleaned = true;
@@ -14427,6 +14599,9 @@ const Mp = {
       if (msg.ok) {
         this.myId = msg.id;
         this.clearChat(); // 新しい部屋への参加では、前の部屋のチャット履歴を持ち込まない
+        // 第14次 P6: 生存確認 ping（ホスト側の切断検知用。10秒ごとに送る）
+        if (this._pingTimer) clearInterval(this._pingTimer);
+        this._pingTimer = setInterval(() => { try { if (this.guestConn && this.role === "guest") this.guestConn.send({ t: "ping" }); } catch (e) {} }, 10000);
         if (window.MpBattle) MpBattle.install();
         this.closeModals();
         if (msg.spectator) {
@@ -14474,6 +14649,8 @@ const Mp = {
       if (msg.gameSettings) this.gameSettings = msg.gameSettings;
       if (window.MpFlow && msg.resumeLock != null) { MpFlow._resumeLock = !!msg.resumeLock; MpFlow._resumeMembers = msg.resumeMembers || null; }
       if (msg.lead && window.MpFlow) MpFlow.leadId = msg.lead;
+      if (window.MpFlow) MpFlow.sanitizeLead();
+      try { document.body.classList.toggle("mpSpectating", !!this.spectator); } catch (e) {}
       this.phase = msg.phase;
       // 自分の担当HOが変わったら戦闘同期側にも即座に反映する（見学から参加した直後の操作不能の対策）
       if (window.MpBattle && this.role === "guest") { const me2 = this.me(); if (me2 && me2.ho) MpBattle.myHo = me2.ho; }
@@ -14569,6 +14746,8 @@ const Mp = {
     if (window.MpBattle) MpBattle._stopGuestBgm();
     if (window.Bgm) { try { Bgm.play("title"); } catch (e) {} }
     this.role = null; this.phase = "none"; this.members = []; this.pending = [];
+    if (this._pingTimer) { clearInterval(this._pingTimer); this._pingTimer = null; }
+    if (this._liveTimer) { clearInterval(this._liveTimer); this._liveTimer = null; }
     this.spectator = false; this._explorers = {}; this.hoLocked = false;
     // 部屋を離れたらチャット履歴も消す（履歴は部屋＝セーブ単位で管理し、端末に部屋を跨いで残さない）
     this.clearChat();
@@ -14580,6 +14759,8 @@ const Mp = {
   },
   _renderLobby() {
     if (this.phase !== "lobby" || !$("mpLobby") || $("mpLobby").classList.contains("hidden")) { if (this.role === "host") this._renderMembersOnly(); return; }
+    // 第14次 P8: 名前変更欄には現在の自分の名前を入れておく（入力中は上書きしない）
+    { const ne = $("mpMyNameEdit"), me0 = this.me(); if (ne && me0 && document.activeElement !== ne) ne.value = me0.name || ""; }
     $("mpRoomCode").textContent = this.code || "";
     const s = this.settings || {};
     const entryName = { free: "自由参加", approval: "認証型", password: "パスワード式" }[s.entry] || s.entry;
@@ -14720,7 +14901,8 @@ const Mp = {
     const key = me.ho + "|" + on + "|" + style + "|" + (data && data.normal ? data.normal.length : 0);
     if (key === this._portraitSent) return;
     this._portraitSent = key;
-    try { this.guestConn.send({ t: "portrait", on: on && !!data, data: on ? data : null, style }); } catch (e) {}
+    // want: 「送信設定はONだが、今の端末にデータが無いだけ」かどうかをホストが区別できるようにする（第14次 P9）
+    try { this.guestConn.send({ t: "portrait", on: on && !!data, data: on ? data : null, style, want: on }); } catch (e) {}
   },
   _wishMsg(text) { const el = $("mpWishMsg"); if (el) el.textContent = text; },
 
@@ -14849,7 +15031,7 @@ const Mp = {
     if (!m || !m.ho || !data) return;
     this._explorers[m.id] = this._sanitizeExplorer(m.ho, data);
     m.explorerSent = true;
-    if (data.portraits) { this._portraits[m.id] = data.portraits; m.portraitOn = true; }
+    if (data.portraits) { this._portraits[m.id] = data.portraits; m.portraitOn = true; m._portraitSet = true; m._portraitPending = false; }
     this._applyPortraitToStore(m);
     this._sysChat(`${m.name}（HO${m.ho}）さんが探索者を送信しました。`);
     if (window.SoundFX) SoundFX.play("confirm");
@@ -14925,6 +15107,31 @@ const Mp = {
     if (window.SoundFX) SoundFX.play("select");
     if (this.role === "host") { const me = this.me(); if (me) this._hostWish(me, ho); }
     else if (this.guestConn) this.guestConn.send({ t: "wish", ho });
+  },
+  // 第14次 P8: ロビーでの名前変更（全員へ同期。自分の端末の保存名も更新し、退出→再参加の名前→HO復帰判定が新しい名前で引き継げるようにする）
+  changeMyName() {
+    const inp = $("mpMyNameEdit"); if (!inp) return;
+    const nn = (inp.value || "").trim().slice(0, 20);
+    const msgEl = $("mpNameMsg");
+    const me = this.me(); if (!me) return;
+    if (!nn) { if (msgEl) msgEl.textContent = "名前を入力してください。"; return; }
+    if (nn === me.name) { if (msgEl) msgEl.textContent = "今と同じ名前です。"; return; }
+    const p = this.prefs(); p.name = nn; MpPrefs.save(p);
+    const titleInp = $("mpMyName"); if (titleInp) titleInp.value = nn;
+    if (this.role === "host") this._applyRename(me, nn);
+    else if (this.guestConn) { try { this.guestConn.send({ t: "rename", name: nn }); } catch (e) {} if (msgEl) msgEl.textContent = "名前を変更しました。"; }
+    if (window.SoundFX) SoundFX.play("select");
+  },
+  // ホスト側：名前変更の適用（名前→HOの復帰記録は旧名キーから新しい名前へ付け替える）
+  _applyRename(m, nn) {
+    if (this.role !== "host" || !m || !nn || nn === m.name) return;
+    const old = m.name;
+    if (this._vacatedHo && this._vacatedHo[old] != null) { this._vacatedHo[nn] = this._vacatedHo[old]; delete this._vacatedHo[old]; }
+    if (this._leftHos && this._leftHos[old] != null) { this._leftHos[nn] = this._leftHos[old]; delete this._leftHos[old]; }
+    m.name = nn;
+    this._sysChat(`${old}さんが名前を「${nn}」に変更しました。`);
+    this._hostPushState();
+    if (m.isHost) { const msgEl = $("mpNameMsg"); if (msgEl) msgEl.textContent = "名前を変更しました。"; }
   },
   // ロビーの回復担当プルダウン（ゲーム中の回復担当＝MpFlowのleadと連動）
   leadSelected(id) {
@@ -15112,9 +15319,27 @@ const Mp = {
     modal.style.display = "flex";
   },
   closeSpecJoin() { const modal = $("mpSpecJoinModal"); if (modal) modal.style.display = "none"; if (window.SoundFX) SoundFX.play("cancel"); },
+  // 第14次 S5: チュートリアル戦闘中かどうか（自端末の状態で判定）。
+  // 判定は S の実状態（戦闘番号0＋物語フェーズが battle）で行う。MpBattle.battleIdx や tutDone は
+  // 過去の戦闘の残りで true になり得るため使わない。見学者端末では guestActive が立たないので spectator も条件に含める
+  _tutorialBattleNow() {
+    if (this.phase !== "game") return false;
+    if (typeof S === "undefined" || !S || S.battleIdx !== 0) return false;
+    if (S.story && S.story.phase && S.story.phase !== "battle") return false;
+    if (this.role === "host") return !!(window.MpBattle && MpBattle.hostActive);
+    // 見学者も battleStart／battleEnd で guestActive が連動する（戦闘が始まる前は false）。
+    // 以前は見学者を常時 true 扱いにしていたため、戦闘が始まっていない段階でも参加申請が止まってしまった
+    return !!(window.MpBattle && MpBattle.guestActive);
+  },
   submitSpecJoin() {
     const sel = $("mpSpecJoinHo");
     const inGame = this.phase === "game";
+    // 第14次 S5: チュートリアル戦闘中は参加申請できない（申請側の担保。ホスト側でも弾く）
+    if (this._tutorialBattleNow()) {
+      const err = $("mpSpecJoinErr"); if (err) err.textContent = "チュートリアル戦闘中は参加できません。戦闘が終わってから申請してください。";
+      if (window.SoundFX) SoundFX.play("cancel");
+      return;
+    }
     // ロビー段階の申請ではHOは送らない（承認後にロビーで選ぶ）。ゲーム中だけ選択したHOを送る
     let ho = inGame && sel ? parseInt(sel.value, 10) || 0 : 0;
     if (ho) {
@@ -15147,9 +15372,9 @@ const Mp = {
   },
   _relayChat(fromMember, text, ch) {
     ch = ["main", "free", "spec"].includes(ch) ? ch : "main";
-    // 匿名形態の見学者の発言は「見学者」名義にする（チャット可形態では名前を表示する）
-    const anonSpec = fromMember.spectator && !(this.settings && this.settings.spec === "chat");
-    const msg = { t: "chat", from: fromMember.id || "host", name: anonSpec ? "見学者" : (fromMember.name || this.myName()), ho: fromMember.spectator ? 0 : (fromMember.ho || 0), text, ts: Date.now(), ch };
+    // 第14次 S3: 見学者の発言も送信者名を表示する（以前は匿名形態だと「見学者」名義になり、誰の発言か分からなかった）。
+    // メンバー一覧側の匿名化（_hostStateFor）は従来通りで、チャットの表示名だけ実名にする
+    const msg = { t: "chat", from: fromMember.id || "host", name: fromMember.name || this.myName(), ho: fromMember.spectator ? 0 : (fromMember.ho || 0), text, ts: Date.now(), ch };
     this._deliverChat(msg);
     // ダイス表記・括弧式はホストが判定し、結果をシステムメッセージで返す（音は鳴らさない）
     const dr = this._chatDice(text);
@@ -15338,6 +15563,42 @@ const MpBattle = {
       const onr = nextRound;
       nextRound = () => {
         if (Mp.role !== "host" || Mp.phase !== "game" || typeof S === "undefined" || !S || !S.party) return onr();
+        // 第14次 B4: チュートリアル戦闘そのもの（覚醒戦ではない battleIdx===0）では、NPCのオラクル持ちは
+        // シングル版の確定仕様通りラウンド数だけゲージが進む。以前はこのラッパーが戦闘の種類を問わず
+        // 全員の加算を取り消していたため、ベース側のチュートリアル専用加算（_tutOracleRound）まで
+        // 毎ラウンド巻き戻され、NPCのHO4／HO5のゲージが一切溜まらなかった（宣言ターンも回らなかった）。
+        // ただし人間が操作する不参加者の分は従来通り進めない（他人の個人戦闘で溜めない方針と揃える）。
+        // 覚醒戦（MpFlow._awkHo が立っている個人戦闘）はチュートリアル扱いにせず、従来の取り消しを維持する。
+        // また、チュートリアル本体の編成は「battlePartyHos 未設定（プレイヤーのソロ戦）」か
+        // 「HO3・HO5の二人」だけであり、それ以外の battlePartyHos が設定されている戦闘は個人戦闘として扱う
+        const isTutorialBattle = S.battleIdx === 0 && !(window.MpFlow && MpFlow._awkHo)
+          && (!S.battlePartyHos || (S.battlePartyHos.includes(3) && S.battlePartyHos.includes(5)));
+        if (isTutorialBattle) {
+          const inB = new Set((typeof battleMembers === "function" ? battleMembers() : []).map((c) => c.ho));
+          const savedH = [];
+          for (const c of S.party) {
+            if (!oracleUser(c) || inB.has(c.ho) || c.isPlayer) continue;
+            const m = this.memberForHo(c.ho);
+            if (m && m.state === "on" && !m.npcTakeover) savedH.push([c, c.oracle || 0]); // 人間担当の不参加者だけ取り消す
+          }
+          const sOr = S.oracle || 0;
+          const namesH = new Set(savedH.map(([c]) => c.name));
+          const ologH = window.log;
+          if (namesH.size && typeof ologH === "function") {
+            window.log = function (txt, cls) {
+              if (typeof txt === "string" && txt.includes("のオラクルゲージが満タンになった")) {
+                for (const nm of namesH) if (txt.startsWith(nm + "のオラクルゲージ")) return;
+              }
+              return ologH(txt, cls);
+            };
+          }
+          let rH;
+          try { rH = onr(); } finally { if (window.log !== ologH) window.log = ologH; }
+          for (const [c, v] of savedH) c.oracle = v;
+          const ho4H = S.party.find((c) => c.ho === 4);
+          if (ho4H && savedH.some(([c]) => c === ho4H)) S.oracle = sOr;
+          return rH;
+        }
         const inBattle = new Set((typeof battleMembers === "function" ? battleMembers() : []).map((c) => c.ho));
         const actorHo3 = S.battleIdx === 0 && inBattle.has(3); // HO3の個人戦闘（覚醒戦）かどうか
         const m5 = this.memberForHo(5);
@@ -15436,13 +15697,17 @@ const MpBattle = {
         const op = MpBattle._consultOperator();
         if (op) {
           oc(reason); // フォームと consultResume はホスト側に用意しておく（ゲストの決定は cover 中継＋完了通知で受ける）
-          MpBattle.applyConsultPermissions();
-          const cc = $("consultCard"); if (cc) cc.classList.add("hidden"); // ホスト側では表示しない
           MpBattle._consultDelegated = { memberId: op.member.id, member: op.member, ho: op.ho };
+          MpBattle.applyConsultPermissions();
+          // 第14次 B7: 委譲中もホストの画面に作戦会議を「閲覧用」で残す（以前は隠していた）。
+          // 操作は applyConsultPermissions が委譲中は全セレクトを無効化して担保し、進行は担当者のみ。
+          // ホスト自身の全員確認は「この方針で進める」ボタンから行う（捕捉リスナーが確認として扱う）
           MpBattle._wrapConsultResumeBroadcast();
           MpBattle.sendSnapshot();
-          Mp._hostSend(op.member.id, { t: "consultOpen", reason, ho: op.ho, operator: true });
+          // 第14次 B6: 確認状態（irrState）は会議を開く通知より先に送る。到着順の入れ替わりで
+          // 「確認が送られないまま自分のカードだけ閉じる」事故を防ぐため
           if (needConfirm) MpBattle._irrStart(true, confirmKind);
+          Mp._hostSend(op.member.id, { t: "consultOpen", reason, ho: op.ho, operator: true });
           // 担当者以外の参加者にも会議画面を「閲覧用」で開く：自分の庇う設定だけは本人の画面で変更できるようにするため
           MpBattle._sendViewConsult(reason, op.member.id);
           MpBattle.renderBar();
@@ -15450,12 +15715,13 @@ const MpBattle = {
         }
       }
       oc(reason);
+      if (Mp.role === "host") MpBattle._resetResumeBtn();
       MpBattle.applyConsultPermissions();
       // ホストが会議を開いたときも、参加者には閲覧用に開いて自分の庇う設定を変更できるようにする
       if (!self && Mp.role === "host" && MpBattle.hostActive && Mp.phase === "game") {
         MpBattle._wrapConsultResumeBroadcast();
+        if (needConfirm) MpBattle._irrStart(false, confirmKind); // B6: irrState を consultOpen より先に送る
         MpBattle._sendViewConsult(reason, null);
-        if (needConfirm) MpBattle._irrStart(false, confirmKind);
       }
     };
     // 「行動前に相談する」は押した本人の画面で開くものなので、委譲の対象にしない
@@ -15463,13 +15729,16 @@ const MpBattle = {
       const b = e.target && e.target.closest ? e.target.closest("#consultNowBtn") : null;
       if (b) { MpBattle._consultSelf = true; setTimeout(() => { MpBattle._consultSelf = false; }, 0); }
     }, true);
-    // イレギュラー作戦会議の全員確認：ホスト自身が操作する会議でも、「進める」はまず自分の確認として扱う
+    // 全員確認制の作戦会議：ホストの「この方針で進める」は、まずホスト自身の確認として扱う。
+    // 第14次 B6/B7: 委譲中の会議でもホストは閲覧用の会議カードから確認できる（進行は全員そろった時だけ）。
+    // 以前は委譲中は対象外で、ホストの確認手段がバー側の独立ボタンしかなかった
     document.addEventListener("click", (e) => {
-      if (Mp.role !== "host" || !MpBattle._irr || MpBattle._irr.delegated) return;
+      if (Mp.role !== "host" || !MpBattle._irr) return;
       const b = e.target && e.target.closest ? e.target.closest("#resumeBtn") : null;
       if (!b) return;
       e.stopPropagation(); e.preventDefault();
       MpBattle._irrOk(Mp.myId);
+      if (MpBattle._irr) { const rb = $("resumeBtn"); if (rb) { rb.disabled = true; rb.textContent = "確認済み（他の参加者を待っています）"; } }
     }, true);
     // NPC化したキャラの自動行動で起きた相談は開かない（戦闘を止めないため）。npcize/hostMemberGone が立てる
     const omc = maybeConsult;
@@ -15612,7 +15881,9 @@ const MpBattle = {
       if (Date.now() - opened < limit0 * 1000) this._pendingDeadline = Math.max(opened + limit0 * 1000, Date.now() + 5000);
     }
     currentPC = c;
-    showPlayerAction(c);
+    // 第14次 B9: 参加者の手番では、ホストの画面にその人の行動選択カードを出さない（他人の選択内容が見えてしまうため）。
+    // 実行時は executeRemote が内部で描画して即座に実行するので、待機中に表示しておく必要はない
+    { const ac = $("actionCard"); if (ac) ac.classList.add("hidden"); const cc = $("consultCard"); if (cc) cc.classList.add("hidden"); }
     const limit = Mp.settings.timeLimit || 90;
     this.awaiting = { member: m, ho: c.ho, deadline: this._pendingDeadline || (Date.now() + limit * 1000), paused: false, remain: limit * 1000, timeouts: 0, limit };
     this._pendingDeadline = null;
@@ -15695,16 +15966,16 @@ const MpBattle = {
     if (typeof consultResume === "undefined" || !consultResume || consultResume._mpWrapped) return;
     const orig = consultResume;
     const wrapped = function () { if (MpBattle._consultDelegated) return; // 担当が参加者の会議は、ホスト側からは進められない（担当本人のみ）
+      if (MpBattle._irr) return; // 第14次 B6: 全員確認がそろうまでは、どの経路からも会議を進めない（_irrFinish が _irr を消してから呼ぶので競合しない）
       Mp._hostBroadcast({ t: "consultClose" }); return orig.apply(this, arguments); };
     wrapped._mpWrapped = true;
     consultResume = wrapped;
   },
-  // 担当者以外の参加者へ、閲覧用の作戦会議を開くよう知らせる（戦闘参加者のみ）
+  // 担当者以外の参加者へ、閲覧用の作戦会議を開くよう知らせる。
+  // 第14次 B7: 自分の行動順でなくても作戦会議を見れるようにするため、戦闘に参加していない参加者にも送る（閲覧のみ・操作権限は従来通り）
   _sendViewConsult(reason, exceptId) {
-    const inBattle = (typeof battleMembers === "function") ? new Set(battleMembers().map((c) => c.ho)) : null;
     for (const m of Mp.members) {
       if (m.isHost || m.spectator || m.state !== "on" || !m.ho || m.id === exceptId) continue;
-      if (inBattle && !inBattle.has(m.ho)) continue;
       Mp._hostSend(m.id, { t: "consultOpen", reason, ho: m.ho, operator: false });
     }
   },
@@ -15726,6 +15997,7 @@ const MpBattle = {
     const limit = (Mp.settings && Mp.settings.battleTimerSec) || 60;
     // 会議ごとに確認状態を必ず新規作成する（前の会議の確認・無効化状態を持ち越さない）
     this._irr = { oks: {}, deadline: Date.now() + limit * 1000, delegated: !!delegated, kind: kind || "irr" };
+    this._resetResumeBtn(); // 前の会議で「確認済み」表示になっていたボタンを戻す
     Mp._hostBroadcast({ t: "irrState", oks: {}, deadline: this._irr.deadline, kind: this._irr.kind });
     this._renderIrrChecks();
     this.renderBar();
@@ -15777,19 +16049,46 @@ const MpBattle = {
     this.renderBar();
   },
   _renderIrrChecks() {
-    // ボタンの隣に各参加者の確認チェックを表示する
+    // 第14次 B8: 「この方針で進める」ボタンの真隣に、誰が承認したか分かる枠を出す
     const card = $("consultCard"); if (!card) return;
     let box = $("mpIrrChecks");
     const active = !!(this._irr || this._irrGuest);
     if (!active) { if (box) box.remove(); return; }
-    if (!box) { box = document.createElement("div"); box.id = "mpIrrChecks"; box.className = "small"; box.style.marginTop = "6px"; const rb = $("resumeBtn"); if (rb && rb.parentNode) rb.parentNode.appendChild(box); else card.appendChild(box); }
+    if (!box) { box = document.createElement("div"); box.id = "mpIrrChecks"; box.className = "small"; box.style.marginTop = "6px"; const rb = $("resumeBtn"); if (rb && rb.parentNode) rb.parentNode.insertBefore(box, rb.nextSibling); else card.appendChild(box); }
     const oks = (this._irr && this._irr.oks) || (this._irrGuestOks || {});
     const kind = (this._irr && this._irr.kind) || this._irrGuestKind || "irr";
     const mem = Mp.members.filter((m) => m.state === "on" && !m.spectator && m.ho > 0);
     box.innerHTML = (kind === "round" ? "ラウンド開始の確認：" : "イレギュラー対応の確認：") + mem.map((m) => `${oks[m.id] ? "☑" : "☐"} ${m.name}（HO${m.ho}）`).join("　");
   },
+  // 第14次 P5: 作戦会議の開始時点から数える入力制限時間のカウント表記。
+  // 第7次で「会議開始から数える」仕様にはなっていたが、残り時間の表示が画面のどこにも出ていなかった
+  // （戦闘バーの残り時間は手番の入力待ちの間だけの表示で、会議中は「待っています」表示に隠れていた）。
+  // 会議カード内・承認枠（B8）の邪魔にならない位置（方針決定ボタンの行の直下）に表示する
+  _renderConsultTimer() {
+    const card = $("consultCard"); if (!card) return;
+    let el = $("mpConsultTimer");
+    const open = !card.classList.contains("hidden") && card.style.display !== "none";
+    let remain = null;
+    if (open && Mp.phase === "game") {
+      const limit = (Mp.settings && Mp.settings.battleTimerSec) || (Mp.settings && Mp.settings.timeLimit) || 60;
+      if (this._irr) remain = Math.max(0, Math.ceil((this._irr.deadline - Date.now()) / 1000));
+      else if (this._irrGuest && this._irrGuestDeadline) remain = Math.max(0, Math.ceil((this._irrGuestDeadline - Date.now()) / 1000));
+      else if (Mp.role === "host" && this._consultOpenedAt) remain = Math.max(0, Math.ceil((this._consultOpenedAt + limit * 1000 - Date.now()) / 1000));
+      else if (Mp.role === "guest" && this._consultGuestOpenedAt) remain = Math.max(0, Math.ceil((this._consultGuestOpenedAt + limit * 1000 - Date.now()) / 1000));
+    }
+    if (remain == null) { if (el) el.style.display = "none"; return; }
+    if (!el) {
+      el = document.createElement("div"); el.id = "mpConsultTimer"; el.className = "small"; el.style.marginTop = "6px"; el.style.color = "#e8cf7a";
+      const rb = $("resumeBtn");
+      if (rb && rb.parentNode && rb.parentNode.parentNode) rb.parentNode.parentNode.insertBefore(el, rb.parentNode.nextSibling);
+      else card.appendChild(el);
+    }
+    el.style.display = "";
+    el.textContent = `⏳ 入力制限時間：残り ${remain} 秒（作戦会議の開始時点から数えています）`;
+  },
   irrConfirm() {
-    // 左上バー等からの確認（委譲先のホストなど、会議が自分の画面に無い人の確認用）
+    // 会議の確認（第14次 B7で「方針を決定する」ボタンへ集約済み。本関数は互換のため残す）
+    if (Mp.spectator) return; // 第14次 S7: 見学者は確認できない
     if (window.SoundFX) SoundFX.play("confirm");
     if (this._consultMine) { if (typeof consultResume !== "undefined" && consultResume) consultResume(); return; }
     if (Mp.role === "guest") { if (Mp.guestConn) Mp.guestConn.send({ t: "irrOk" }); if (this._irrGuestOks) this._irrGuestOks[Mp.myId] = true; this._renderIrrChecks(); this.renderBar(); return; }
@@ -15918,7 +16217,7 @@ const MpBattle = {
         this._finishDelegatedConsult();
       } else if (this._irr) { this._irrOk(m.id); return; }
     } else if (msg.t === "irrOk") {
-      if (this._irr) this._irrOk(m.id);
+      if (this._irr && !m.spectator) this._irrOk(m.id); // 第14次 S7: 見学者の確認は数えない
     } else if (msg.t === "propose") {
       this.hostPropose(m, msg);
     } else if (msg.t === "propWithdraw") {
@@ -15956,6 +16255,9 @@ const MpBattle = {
       const styleOf = (mm) => (mm ? (mm.portraitStyle || "silhouette") : (Mp.prefs().portraitStyle === "default" ? "default" : "silhouette"));
       if (m && !m.isHost) {
         if (m.portraitOn && Mp._portraits[m.id]) P[c.ho] = Mp._portraits[m.id];
+        // 第14次 P9: この部屋で明示の立ち絵設定が届いていない参加者（再開で入り直した直後など）は、
+        // ラン内の立ち絵（セーブから復元された分）を使う。シルエットで上書きすると再開後に立ち絵が消える
+        else if (!m._portraitSet && S.portraits && S.portraits[c.ho]) P[c.ho] = S.portraits[c.ho];
         else if (styleOf(m) === "default") P[c.ho] = { mpDefault: true, normal: "portraits/ho" + c.ho + "-default.png" };
         else P[c.ho] = { mpSilhouette: true };
       } else if (m && m.isHost) {
@@ -16030,6 +16332,9 @@ const MpBattle = {
         const rp = $("mpRoomReadyPanel"); if (rp) rp.style.display = "none";
         const g = $("game"); if (g) g.classList.remove("hidden");
         if (Mp.spectator) this._specCleanCards();
+        // 第14次 B3: 戦闘開始のタイミングで、直前に届いている戦闘BGMの指示をもう一度適用する
+        // （物語BGMからの切り替えが参加者側で反映されないことがあったための担保）
+        if (this._lastBgm) this.applyBgm(this._lastBgm);
         this.renderBar();
         return true;
       }
@@ -16113,11 +16418,16 @@ const MpBattle = {
   _resetResumeBtn() { const rb = $("resumeBtn"); if (rb) { rb.disabled = false; rb.textContent = "この方針で進める"; } },
   _openViewConsult(msg) {
     this._resetResumeBtn();
+    this._consultGuestOpenedAt = Date.now(); // P5: 会議開始時点（カウント表記の起点）
     this._consultView = true;
     if (typeof openConsult === "function") openConsult(msg.reason || "作戦会議");
     consultResume = () => {
-      // イレギュラー行動時の会議は、全員の確認がそろうまで進めない（自分の確認だけ送って待つ）
+      // 全員確認制の会議は、全員の確認がそろうまで進めない（自分の確認だけ送って待つ）
       if (this._irrGuest) { if (Mp.guestConn) Mp.guestConn.send({ t: "irrOk" }); if (this._irr) this._irr.oks[Mp.myId] = true; this._renderIrrChecks(); const rb = $("resumeBtn"); if (rb) { rb.disabled = true; rb.textContent = "確認済み（他の参加者を待っています）"; } return; }
+      // 第14次 B6: irrState の到着前に押された場合の保険。確認制の会議なら、ホストは consultDone を
+      // 「その人の確認」として数える（_irr が無ければ無視される）。以前は自分のカードを閉じるだけで
+      // 確認が届かず、制限時間切れでNPC化されることがあった
+      if (Mp.guestConn) Mp.guestConn.send({ t: "consultDone" });
       const cc = $("consultCard"); if (cc) cc.classList.add("hidden");
       this._consultView = false;
       this.renderBar();
@@ -16127,12 +16437,11 @@ const MpBattle = {
   // 委譲された作戦会議を自分の画面で開く
   _openDelegatedConsult(msg) {
     this._resetResumeBtn();
+    this._consultGuestOpenedAt = Date.now(); // P5: 会議開始時点（カウント表記の起点）
     this._consultMine = true;
     if (typeof openConsult === "function") openConsult(msg.reason || "作戦会議");
     // 「この方針で進める」はホストへ完了を通知するだけにする（自分の cover 変更は cover 中継で既に届いている）
     consultResume = () => {
-      const cc = $("consultCard"); if (cc) cc.classList.add("hidden");
-      this._consultMine = false;
       // E3: 会議で決めた内容（全体指示・狙い方・狙う敵・NPCの方針）を完了通知に載せてホストへ送り、ホスト側の全体指示へ反映させる
       const payload = { t: "consultDone" };
       const g = $("globalSel"); if (g) payload.global = g.value;
@@ -16142,6 +16451,18 @@ const MpBattle = {
       if (typeof S !== "undefined" && S && S.party) for (const c of S.party) { if (c.isPlayer) continue; const el = $("plan_" + c.ho); if (el) plans[c.ho] = el.value; }
       payload.plans = plans;
       if (Mp.guestConn) Mp.guestConn.send(payload);
+      // 第14次 B6: 全員確認制の会議では、担当者のクリックも「自分の確認」として扱い、全員そろうまで進めない。
+      // 以前は確認制でも完了通知だけで会議が閉じようとし、他の参加者の確認がそろっていないのに進む経路があった。
+      // 決定内容は consultDone でホストへ届いており、ホスト側で内容を反映したうえで確認として数えられる
+      if (this._irrGuest) {
+        if (this._irrGuestOks) this._irrGuestOks[Mp.myId] = true;
+        this._renderIrrChecks();
+        const rb = $("resumeBtn"); if (rb) { rb.disabled = true; rb.textContent = "確認済み（他の参加者を待っています）"; }
+        this.renderBar();
+        return;
+      }
+      const cc = $("consultCard"); if (cc) cc.classList.add("hidden");
+      this._consultMine = false;
       this.renderBar();
     };
     this.renderBar();
@@ -16188,6 +16509,8 @@ const MpBattle = {
       if (typeof window.syncDebugUI === "function") window.syncDebugUI();
     }
     render();
+    // 第14次 B3: 戦闘中にBGMが戦闘BGMからずれていたら、最後のBGM指示を再適用して自己回復する
+    if (this.guestActive && this._lastBgm && this._lastBgm.mode !== "none" && window.Bgm && Bgm.current() !== this._lastBgm.scene) this.applyBgm(this._lastBgm);
     if (Mp.spectator) this._specCleanCards();
     else { const ps2 = $("portraitStage"), strip2 = $("portraitStrip"); if (ps2 && strip2) ps2.style.display = strip2.children.length ? "" : "none"; } // 立ち絵が無いときの空白枠を出さない
     // E3: 作戦会議が開いている間は、全体指示などの現在値を会議側の表示にも反映する（ホストの会議で決まった内容・提案で変わった内容を揃える）
@@ -16252,6 +16575,27 @@ const MpBattle = {
     }
     const gs = $("globalSel"); if (gs) gs.disabled = !operator;
     const fs = $("focusSel"); if (fs) fs.disabled = Mp.role !== "host";
+    // 第14次 B2: チュートリアル戦闘中だけ、作戦会議は「敵の選択（集中攻撃ターゲット）」と
+    // 「方針決定ボタン（この方針で進める）」以外をグレーアウトする（通常戦闘では従来通り）。
+    // 権限側で管理している要素（planForms内・globalSel）は、この関数の前段が毎回状態を決め直すので
+    // 復元時はマークを消すだけにする。権限管理外の要素だけ、こちらで無効化／復元する
+    {
+      const card = $("consultCard");
+      if (card) {
+        const tut = (typeof S !== "undefined" && S && S.battleIdx === 0) || this.battleIdx === 0;
+        const greyIds = ["planForms", "globalSel", "focusModeSel", "guardModeSel", "drainModeSel", "chatInput", "chatSendBtn"];
+        const managed = (t) => t.id === "globalSel" || !!t.closest("#planForms");
+        for (const id of greyIds) {
+          const el = $(id); if (!el) continue;
+          const targets = el.tagName === "SELECT" || el.tagName === "INPUT" || el.tagName === "BUTTON" ? [el] : [...el.querySelectorAll("select, input, button")];
+          for (const t of targets) {
+            if (tut) { if (!t.dataset.mpTutDis) t.dataset.mpTutDis = t.disabled ? "was" : "1"; t.disabled = true; }
+            else if (t.dataset.mpTutDis) { if (t.dataset.mpTutDis === "1" && !managed(t)) t.disabled = false; delete t.dataset.mpTutDis; }
+          }
+          el.classList.toggle("mpTutGrey", tut);
+        }
+      }
+    }
   },
 
   /* ===== 提案・投票・承認 ===== */
@@ -16294,10 +16638,13 @@ const MpBattle = {
     this.propose({ kind, value: sel.value, label: conf[1] + "を「" + label + "」に変更" });
   },
   propose(p) {
+    if (Mp.spectator) return; // 第14次 S4: 見学者は提案できない（ボタンのグレーアウトと二重に担保）
     if (window.SoundFX) SoundFX.play("confirm");
-    this.propUsed[this._propKey(Mp.myId)] = true; // 提案回数は全カテゴリ共通で数える
+    // 提案回数は全カテゴリ共通で数える。ただしホスト自身の提案では、ここでマークすると
+    // hostPropose 側の「使用済み」チェックに自分で引っかかって提案が自己拒否されてしまうため、
+    // ホスト分は hostPropose 側のマークに任せる（第14次 P3 で発見した不具合の修正）
     if (Mp.role === "host") this.hostPropose(Mp.me(), p);
-    else if (Mp.guestConn) Mp.guestConn.send(Object.assign({ t: "propose" }, p));
+    else if (Mp.guestConn) { this.propUsed[this._propKey(Mp.myId)] = true; Mp.guestConn.send(Object.assign({ t: "propose" }, p)); }
   },
   withdrawProp() {
     if (window.SoundFX) SoundFX.play("cancel");
@@ -16312,7 +16659,7 @@ const MpBattle = {
   },
   _propPublic() { const p = this.prop; return { kind: p.kind, ho: p.ho, value: p.value, label: p.label, from: p.from, fromName: p.fromName, votes: p.votes, deadline: p.deadline || 0, rule: (Mp.settings && Mp.settings.rule) || "vote" }; },
   hostPropose(from, p) {
-    if (!from) return;
+    if (!from || from.spectator) return; // 第14次 S4: 見学者からの提案はホスト側でも受け付けない
     {
       if (!this.tutDone()) return; // チュートリアル戦闘が終わるまでは提案不可（戦闘前も同様）
       const key = this._propKey(from.id);
@@ -16433,6 +16780,9 @@ const MpBattle = {
   },
   applyBgm(msg) {
     if (Mp.role === "host") return;
+    // 第14次 B3: 最後に受けたBGM指示を保持し、戦闘開始時とスナップショット受信時に再適用できるようにする。
+    // 戦闘BGMの配信は一度きりのため、物語側のBGM（forBlock）が後から割り込むと戦闘BGMへ戻らなかった
+    this._lastBgm = { scene: msg.scene, mode: msg.mode, dataUrl: msg.dataUrl };
     if (msg.mode === "none") { if (window.Bgm) Bgm.stop(); this._stopGuestBgm(); return; }
     if (msg.mode === "upload" && msg.dataUrl) {
       if (window.Bgm) Bgm.stop();
@@ -16491,24 +16841,45 @@ const MpBattle = {
     if (pb) {
       const mine = !!(this.prop && this.prop.from === Mp.myId);
       pb.textContent = mine ? "取り下げる" : "提案する";
-      pb.disabled = !mine && (!this.tutDone() || !!this.propUsed[this._propKey(Mp.myId)]); // チュートリアル中と回数を使い切った場合は押せない
+      // 第14次 S4: 見学者は提案ボタンを押せない（グレーアウト）。カテゴリ別ボタンとセレクトも連動させる
+      pb.disabled = !mine && (Mp.spectator || !this.tutDone() || !!this.propUsed[this._propKey(Mp.myId)]); // チュートリアル中と回数を使い切った場合は押せない
       if (ps) { ps.disabled = pb.disabled; if (typeof S !== "undefined" && S && S.globalOrder && document.activeElement !== ps) ps.value = S.globalOrder; } // E3: 提案欄の全体指示も現在値に揃える
       for (const cb of document.querySelectorAll(".mpPropCatBtn")) cb.disabled = pb.disabled;
+      for (const sel2 of document.querySelectorAll("#mpPropBody select")) { if (sel2.id === "mpPropGlobal") continue; if (Mp.spectator) sel2.disabled = true; else if (sel2.dataset.mpSpecDis) { sel2.disabled = false; delete sel2.dataset.mpSpecDis; } if (Mp.spectator) sel2.dataset.mpSpecDis = "1"; }
     }
     if (Mp.role === "host" && this.prop) this.checkVoteEnd();
     if (Mp.role === "host") this._irrTick();
-    // イレギュラー作戦会議の確認ボタン（会議が自分の画面に無いホスト等も確認できるように）
-    const ib = $("mpIrrConfirmBtn");
-    if (ib) {
-      const need = Mp.role === "host" ? (this._irr && !this._irr.oks[Mp.myId]) : (this._irrGuest && !(this._irrGuestOks || {})[Mp.myId] && !this._consultMine && !this._consultView);
-      ib.style.display = need ? "" : "none";
+    // 第14次 B9: 他人の行動選択の中身は見せない。自分の手番でないのに行動カードが開いていたら閉じる
+    // （ホスト画面では参加者の手番にエンジン都合でカードが描画されることがあった。実行そのものは
+    //  executeRemote が内部で描画→即実行するため、表示だけ閉じても進行には影響しない）
+    {
+      const ac = $("actionCard");
+      if (ac && !ac.classList.contains("hidden")) {
+        // ホスト側は「自分のキャラの手番」以外は全部他人の手番として扱う（実行失敗で再表示された場合も含む）
+        const myTurn = Mp.role === "host" ? (!this.awaiting && typeof currentPC !== "undefined" && !!currentPC && !!currentPC.isPlayer) : !!this.guestTurn;
+        if (!myTurn && !this._executing) ac.classList.add("hidden");
+      }
+    }
+    // 第14次 P5: 作戦会議のカウント表記を更新する
+    this._renderConsultTimer();
+    // 第14次 P2: ラウンド開始の作戦会議が開いたら、その位置まで自動スクロールする（全員の画面）。
+    // 既存のオラクル開示時スクロール等と競合しないよう、会議が「新たに開いた」遷移のときだけ行う
+    {
+      const cc2 = $("consultCard");
+      const vis = !!cc2 && !cc2.classList.contains("hidden") && cc2.style.display !== "none";
+      const roundOpen = vis && ((this._irr && this._irr.kind === "round") || (this._irrGuest && this._irrGuestKind === "round"));
+      if (roundOpen && !this._p2Scrolled) { this._p2Scrolled = true; try { cc2.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {} }
+      if (!vis) this._p2Scrolled = false;
+      // 見学者は会議カード自体は出ないため、ラウンド開始の会議が始まったら戦闘画面の先頭へ寄せる
+      if (Mp.spectator && this._irrGuest && this._irrGuestKind === "round" && !this._p2SpecScrolled) { this._p2SpecScrolled = true; const g = $("game"); if (g) { try { g.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {} } }
+      if (!(this._irrGuest && this._irrGuestKind === "round")) this._p2SpecScrolled = false;
     }
     // チュートリアル戦闘中、自分以外が操作する場面では作戦会議画面を出さない。
-    // 作戦会議を委譲されている側（ゲスト）では表示し、委譲しているホスト側では出さない
+    // 第14次 B7: 委譲しているホスト側でも「閲覧用」には表示する（操作は権限側で無効化済み）
     if (this.battleIdx === 0) {
       const cc = $("consultCard");
       if (cc) {
-        const mineTurn = Mp.role === "host" ? (!this.awaiting && !this._consultDelegated) : (this.guestTurn || this._consultMine || this._consultView);
+        const mineTurn = Mp.role === "host" ? !this.awaiting : (this.guestTurn || this._consultMine || this._consultView);
         cc.style.display = mineTurn ? "" : "none";
       }
     }
@@ -16709,6 +17080,10 @@ const MpFlow = {
           sels.forEach((s, i) => { if (savedSel[i] !== undefined && [...s.options].some((o) => o.value === savedSel[i])) s.value = savedSel[i]; });
         }
         F.onShowBetween(kind);
+        // 第14次 B5（再発対策）: 作戦タイムが再描画されるたびに、回復担当の権限を必ず再適用する。
+        // 以前は担当の受信時とゲストの場面適用時にしか適用されず、ホスト側で再描画されると
+        // 回復ボタンが押せる状態に戻ってしまっていた
+        F.applyBetweenPermissions();
         // エンディング画面（もう一度遊ぶ）には、ホスト用「部屋を解散する」／参加者用「退出する」を足す
         if (["final", "clear", "endB", "endC", "endD"].includes(kind) && Mp.phase === "game") {
           const btns = $("betweenBtns");
@@ -16719,6 +17094,61 @@ const MpFlow = {
         }
         return r;
       };
+    }
+    // 第14次 P4: NPCパッシブ購入まわりから「その時点で人間が操作しているHO」を除外する。
+    // ベースの判定は isPlayer（ホスト端末ではホストのキャラだけ）基準のため、参加者が操作するHOまで
+    // NPCの購入方針・購入予定に出てしまっていた。呼び出しの間だけ人間操作中のHOを isPlayer 扱いにして、
+    // 方針表示・購入予定の生成・発表ウィンドウの全経路をまとめてNPCだけに絞る。
+    // 判定は現在の操作状態で統一する：NPC化されている間はNPCとして出す／復帰したら出さない／
+    // 見学から参加した人も参加者である間は出さない（P4補足）
+    if (typeof planNpcBuys === "function" && !this._p4Wrapped) {
+      this._p4Wrapped = true;
+      const withNpcOnly = (fn) => function (...args) {
+        if (!Mp.role || typeof S === "undefined" || !S || !Array.isArray(S.party)) return fn.apply(this, args);
+        const hos = F._humanOperatedHos();
+        if (!hos.size) return fn.apply(this, args);
+        const flipped = [];
+        for (const c of S.party) if (hos.has(c.ho) && !c.isPlayer) { c.isPlayer = true; flipped.push(c); }
+        try { return fn.apply(this, args); } finally { for (const c of flipped) c.isPlayer = false; }
+      };
+      planNpcBuys = withNpcOnly(planNpcBuys);
+      if (typeof npcPolicyHtml === "function") npcPolicyHtml = withNpcOnly(npcPolicyHtml);
+      if (typeof npcBuyAnnounceHtml === "function") {
+        const origAnn = npcBuyAnnounceHtml;
+        npcBuyAnnounceHtml = function (...args) {
+          // 発表時点で人間操作に戻っているHOの予定は、生成後に状態が変わっていても出さない
+          if (Mp.role && typeof S !== "undefined" && S && Array.isArray(S.pendingNpcBuys)) {
+            const hos = F._humanOperatedHos();
+            if (hos.size) { S.pendingNpcBuys = S.pendingNpcBuys.filter((q) => !hos.has(q.ho)); if (!S.pendingNpcBuys.length) S.pendingNpcBuys = null; }
+          }
+          return origAnn.apply(this, args);
+        };
+      }
+      for (const bn of ["npcBuyOne", "npcSkipOne"]) {
+        if (typeof window[bn] === "function") {
+          const origB = window[bn];
+          window[bn] = function (ho, ...rest) { if (F._humanOperatedHos().has(ho)) return; return origB.call(this, ho, ...rest); };
+        }
+      }
+    }
+    // 第14次 B5: ホスト本人の回復操作にも担当ガードを掛ける（見た目だけでなく実行経路で担保）。
+    // 回復担当が参加者のときは、ホストがボタンを押せても回復処理そのものが動かないようにする。
+    // ゲスト側は既存のクリック中継（担当本人のみ送信）とホスト側の受理判定（recAct）で担保済み
+    for (const recFn of ["useBetween", "chooseHunt", "confirmAutoRecover", "askAutoRecover"]) {
+      if (typeof window[recFn] === "function" && !window[recFn]._mpLeadGuard) {
+        const origRec = window[recFn];
+        const wrappedRec = function (...args) {
+          // 担当本人からの中継実行（recAct）はホスト上で動く正規経路なのでガード対象外
+          if (Mp.role === "host" && Mp.phase === "game" && F.leadId !== "host" && !F._recRelay) {
+            Mp._addChat({ t: "chat", from: "sys", name: "", ho: 0, text: "作戦タイムの操作は回復担当のみが行えます。", ts: Date.now(), sys: true });
+            if (window.SoundFX) SoundFX.play("cancel");
+            return;
+          }
+          return origRec.apply(this, args);
+        };
+        wrappedRec._mpLeadGuard = true;
+        window[recFn] = wrappedRec;
+      }
     }
     // エンディング：セッション終了フラグ（全エンディング共通の archiveRunLog をフック）
     if (typeof archiveRunLog === "function") {
@@ -16958,7 +17388,8 @@ const MpFlow = {
       if (Array.isArray(S.story.history) && typeof renderStoryLogAll === "function") {
         if (this._guestBlock !== target.block) {
           this._guestBlock = target.block;
-          if (window.Bgm && Bgm.forBlock) Bgm.forBlock(target.block);
+          // 第14次 B3: 戦闘中は物語側のBGMで戦闘BGMを上書きしない（覚醒ブロックへの遷移が遅れて届くと戦闘BGMが戻らなかった）
+          if (window.Bgm && Bgm.forBlock && !(window.MpBattle && MpBattle.guestActive)) Bgm.forBlock(target.block);
         }
         renderStoryLogAll();
         if (typeof renderStoryStage === "function") renderStoryStage();
@@ -17045,7 +17476,7 @@ const MpFlow = {
 
   /* ===== 突入の準備確認（作戦タイムの締めに行う） ===== */
   beginReadyCheck(mode, bi) {
-    const title = bi != null ? ((BATTLES[bi] || {}).title || "部屋") : "次の部屋";
+    const title = bi != null ? this._entryTitle(bi) : "次の部屋"; // 第14次 P11: 入室前は中立表記
     this.readyCheck = { mode: mode || "between", room: bi != null ? bi : null, title, answers: {} };
     Mp._hostBroadcast({ t: "readyCheck", room: this.readyCheck.room, title, mode: this.readyCheck.mode });
     this.renderReady();
@@ -17256,8 +17687,14 @@ const MpFlow = {
   },
 
   /* ===== 部屋突入の準備（マップ：全員が押したらそのまま戦闘へ） ===== */
+  // 第14次 P11: 入室前の確認では「ボス／中ボス」表記や敵名を出さない（ネタバレ防止）。
+  // 戦闘タイトルの「―」以降（例：「― 中ボス」「― ボス：ナグとイェブ」）を落とした中立な表記にする
+  _entryTitle(bi) {
+    const t = (BATTLES[bi] || {}).title || "部屋";
+    return t.split("―")[0].trim() || "部屋";
+  },
   beginRoomReady(bi) {
-    const title = (BATTLES[bi] || {}).title || "部屋";
+    const title = this._entryTitle(bi);
     this.roomReady = { room: bi, title, answers: {} };
     Mp._hostBroadcast({ t: "roomReady", room: bi, title });
     this._se("select"); // 確認画面の音は自分の端末だけ（見学者にも鳴らさない）
@@ -17337,7 +17774,8 @@ const MpFlow = {
   loadMemo() { try { return localStorage.getItem("whMpMemo") || ""; } catch (e) { return ""; } },
   saveMemo(v) { try { localStorage.setItem("whMpMemo", String(v || "")); } catch (e) {} },
   // 設定画面の「セーブ」：I1の新フロー（全員の承認→枠を選んでセーブ）へ進む
-  settingsSave() { this.closeSettings(); this.requestSave(); },
+  // 第14次 P13: 設定から始めたセーブでは、既存のセーブへの上書きを禁止する（_saveFromSettings で区別する）
+  settingsSave() { this.closeSettings(); this._saveFromSettingsOnce = true; this.requestSave(); },
   // D3: 設定画面の「退出する」。確認で「やめる」を選んだら設定画面に戻れるよう、起点を覚えてから退出確認へ進む
   settingsLeave() { this.closeSettings(); Mp._leaveFromSettings = true; Mp.askLeave(); },
   // 設定画面の「通報」：対象を選んで、既存の通報・退出フロー（確認つき）へ進む
@@ -17359,6 +17797,8 @@ const MpFlow = {
   /* ===== 作戦タイム：担当制と中継 ===== */
   setLead(id) {
     if (Mp.role !== "host") return;
+    // 第14次 S6: 見学者は回復担当に指定できない（指定されていたらホストへ戻す）
+    if (id !== "host") { const mm = Mp.members.find((x) => x.id === id); if (!mm || mm.spectator || mm.state !== "on") id = "host"; }
     this.leadId = id;
     Mp._hostBroadcast({ t: "lead", id });
     const m = Mp.members.find((x) => x.id === id);
@@ -17369,9 +17809,29 @@ const MpFlow = {
   },
   cycleLead() {
     if (Mp.role !== "host") return;
-    const ids = ["host", ...Mp.members.filter((x) => !x.isHost && x.state === "on").map((x) => x.id)];
+    // 第14次 S6: 指名候補から見学者を除外する
+    const ids = ["host", ...Mp.members.filter((x) => !x.isHost && !x.spectator && x.state === "on").map((x) => x.id)];
+    if (!ids.includes(this.leadId)) this.leadId = "host"; // 現在の担当が見学者等で無効ならホストへ戻してから巡回する
     const next = ids[(ids.indexOf(this.leadId) + 1) % ids.length];
     this.setLead(next);
+  },
+  // 第14次 P4: その時点で人間が操作しているHOの集合（NPC化中・見学者は含めない）
+  _humanOperatedHos() {
+    const s = new Set();
+    for (const m of Mp.members || []) {
+      if (m.state === "on" && !m.spectator && !m.npcTakeover && (m.ho | 0) > 0) s.add(m.ho | 0);
+    }
+    return s;
+  },
+  // 第14次 S6: 回復担当が見学者を指していたらホストへ戻す（メンバー状態の同期・参加/退出のたびに監査する）
+  sanitizeLead() {
+    if (this.leadId && this.leadId !== "host") {
+      const m = Mp.members.find((x) => x.id === this.leadId);
+      if (!m || m.spectator || m.state !== "on") {
+        this.leadId = "host";
+        if (Mp.role === "host") { Mp._hostBroadcast({ t: "lead", id: "host" }); this.renderFlowPanel(); }
+      }
+    }
   },
   applyBetweenPermissions() {
     const root = $("between");
@@ -17483,6 +17943,8 @@ const MpFlow = {
       // チャット履歴は部屋＝セーブ単位で管理する：保存時点の履歴をセーブに紐づけ、再開時に読み込む
       // （手動セーブ・節目のオートセーブ・ホスト交代の受け渡しは全てこの buildEntry を通る）
       chat: Mp.chatSnapshot(),
+      // 第14次 P15: 部屋設定（見学可否・見学チャット・決定方法・入力制限時間）もセーブに含め、再開部屋へ引き継ぐ
+      settings: Mp.settings ? { spec: Mp.settings.spec, specChat: Mp.settings.specChat, rule: Mp.settings.rule, timeLimit: Mp.settings.timeLimit, maxPlayers: Mp.settings.maxPlayers } : null,
       data,
     };
   },
@@ -17606,7 +18068,7 @@ const MpFlow = {
     const has = [this.HOST_KEY, this.GUEST_KEY, this.AUTO_KEY].some((k) => this.loadBank(k).some((e) => e && !this.isFinished(e)));
     btn.style.display = has ? "" : "none";
   },
-  closeSaveModal() { $("mpSaveModal").style.display = "none"; this._savePickMode = false; this._savePickRecv = undefined; },
+  closeSaveModal() { $("mpSaveModal").style.display = "none"; this._savePickMode = false; this._savePickRecv = undefined; this._saveFromSettings = false; },
   _entryRow(entry, bankName, idx) {
     // I1: 承認完了後の「保存先を選ぶ」モードでは、自ホスト枠のボタンは保存先の選択になる
     const pick = !!this._savePickMode && bankName === "自ホスト" && Mp.role === "host" && Mp.phase === "game";
@@ -17614,8 +18076,15 @@ const MpFlow = {
     if (!entry) return `<div class="mpMember"><span class="small">${bankName}${idx + 1}：空き</span>${bankName === "自ホスト" && Mp.role === "host" && Mp.phase === "game" ? ` <button type="button" onclick="MpFlow.${saveFn}(${idx})">ここにセーブ</button>` : ""}</div>`;
     const fin = this.isFinished(entry);
     const mem = (entry.members || []).map((m) => m.name + (m.ho ? `（HO${m.ho}）` : "")).join("、");
+    // 第14次 P13: 設定からのセーブ（ピックモード）では埋まっている枠は選べない。セーブ管理（通常表示）でも、
+    // 設定導線からの上書きを避けるため、埋まっている枠には「上書きセーブ」ボタンを出さない（再開・削除は従来通り）
+    const saveBtn = (bankName === "自ホスト" && Mp.role === "host" && Mp.phase === "game" && pick)
+      ? (this._saveFromSettings
+        ? `<button type="button" class="sub" disabled>上書きできません</button> `
+        : `<button type="button" class="sub" onclick="MpFlow.${saveFn}(${idx})">上書きセーブ</button> `)
+      : "";
     return `<div class="mpMember"><b>${entry.memo || "（メモなし）"}</b>${fin ? " <span style='color:#e06666'>終了したセッション</span>" : ""}<br><span class="small">${entry.progress}／${new Date(entry.savedAt).toLocaleString("ja-JP")}<br>参加：${mem}</span><br>` +
-      (bankName === "自ホスト" && Mp.role === "host" && Mp.phase === "game" ? `<button type="button" class="sub" onclick="MpFlow.${saveFn}(${idx})">上書きセーブ</button> ` : "") +
+      saveBtn +
       (!fin && !pick ? `<button type="button" onclick="MpFlow.startResume(${idx},'${bankName}')">このセーブで再開する部屋を作る</button> ` : "") +
       (!pick ? `<button type="button" class="sub" onclick="MpFlow.deleteSave(${idx},'${bankName}')">セーブを消す</button>` : "") +
       `</div>`;
@@ -17628,7 +18097,7 @@ const MpFlow = {
     for (let i = 0; i < 4; i++) h += this._entryRow(gb[i] || null, "参加", i);
     h += "<h4>オートセーブ</h4>" + this._entryRow(ab[0] || null, "オート", 0);
     $("mpSaveList").innerHTML = h;
-    const note = $("mpSavePickNote"); if (note) note.style.display = this._savePickMode ? "" : "none";
+    const note = $("mpSavePickNote"); if (note) { note.style.display = this._savePickMode ? "" : "none"; if (this._savePickMode && this._saveFromSettings) note.textContent = "保存先の枠を選んでください（設定からのセーブでは、既存のセーブへの上書きはできません）。"; else if (this._savePickMode) note.textContent = "全員の承認が完了しました。保存先の枠を選んでください。"; }
     // I2: 終了したセーブが1件も無い場合は「まとめて消す」をグレーアウトする
     const pb = $("mpPurgeFinishedBtn");
     if (pb) pb.disabled = ![...hb, ...gb, ...ab].some((e) => e && this.isFinished(e));
@@ -17638,6 +18107,8 @@ const MpFlow = {
   requestSave() {
     if (Mp.role !== "host" || Mp.phase !== "game") return;
     if (this._saveApproval) return; // 承認待ちの間は重ねて始めない
+    // 第14次 P13: 設定起点かどうかは開始時に確定させる（承認を挟んでも引き継ぎ、他の経路へは漏らさない）
+    this._saveFromSettings = !!this._saveFromSettingsOnce; this._saveFromSettingsOnce = false;
     const others = Mp.members.filter((x) => !x.isHost && x.state === "on" && !x.spectator);
     if (others.length) {
       // まず全員の承認を取り、承認が完了してから保存先の枠を選ぶ
@@ -17657,6 +18128,7 @@ const MpFlow = {
   pickSaveSlot(idx) {
     if (!this._savePickMode) return;
     const bank = this.loadBank(this.HOST_KEY);
+    if (bank[idx] && this._saveFromSettings) { Mp.showNotice("設定からのセーブでは、既存のセーブへの上書きはできません。空いている枠を選んでください（枠を空けたい場合は、セーブ管理から古いセーブを削除してください）。"); if (window.SoundFX) SoundFX.play("cancel"); return; }
     if (bank[idx]) { Mp.localConfirm("この枠には既にセーブがあります。上書きしますか？", () => this._pickSaveSlotNow(idx)); return; }
     this._pickSaveSlotNow(idx);
   },
@@ -17679,7 +18151,8 @@ const MpFlow = {
   },
   hostSave(idx) {
     const bank = this.loadBank(this.HOST_KEY);
-    if (bank[idx]) { Mp.localConfirm("この枠には既にセーブがあります。上書きしますか？", () => this._hostSaveNow(idx)); return; }
+    // 第14次 P13: セーブ管理（設定導線）からは上書きしない。埋まっている枠はガードする
+    if (bank[idx]) { Mp.showNotice("セーブ管理からは、既存のセーブへの上書きはできません。空いている枠にセーブするか、先に古いセーブを削除してください。"); if (window.SoundFX) SoundFX.play("cancel"); return; }
     this._hostSaveNow(idx);
   },
   _hostSaveNow(idx) {
@@ -17769,6 +18242,15 @@ const MpFlow = {
     $("mpSetMax").value = String(n);
     $("mpSetEntry").value = "free";
     $("mpSetHo5").checked = !!(entry.data && entry.data.globals && entry.data.globals.HO5);
+    // 第14次 P15: セーブ時点の部屋設定（見学まわり・決定方法・入力制限時間）を再開部屋にも引き継ぐ
+    // （これが無いと、見学可で作った部屋でも再開後は見学不可に戻ってしまっていた）
+    if (entry.settings) {
+      const rs = entry.settings;
+      if ($("mpSetSpec") && rs.spec) $("mpSetSpec").value = rs.spec;
+      if ($("mpSetSpecChat") && rs.specChat) $("mpSetSpecChat").value = rs.specChat;
+      if ($("mpSetRule") && rs.rule) $("mpSetRule").value = rs.rule;
+      if ($("mpSetTime") && rs.timeLimit) $("mpSetTime").value = String(rs.timeLimit);
+    }
     // つづきからの再開では、部屋作成時のHO5確認（「特殊スキルは使用できません」）は出さない
     Mp._ho5Confirmed = true;
     try { await Mp.createRoom(); } finally { Mp._ho5Confirmed = false; }
@@ -17780,6 +18262,19 @@ const MpFlow = {
     // セーブ時点のチャット履歴を復元する（参加者へは入室時に現在までの履歴として配られる）
     Mp._chatSeed = Array.isArray(entry.chat) ? entry.chat : null;
     if (Mp._chatSeed) Mp.restoreChat(Mp._chatSeed);
+    // 第14次 P16: 再開部屋のゲーム設定表示を、セーブ時点の実際の状態（globals）に合わせる。
+    // これが無いとロビーのチェック表示がセットアップ画面の初期値で描かれ、パッシブ等が
+    // 有効なのにチェックが外れて見えた（ホスト・参加者とも。参加者へは状態同期で届く）
+    {
+      const gl = (entry.data && entry.data.globals) || {};
+      Mp.gameSettings = {
+        special: !!gl.SPECIAL, passive: !!gl.PASSIVE, fun: !!gl.FUN,
+        refund: gl.REFUND === "half" ? "half" : "discard",
+        npcMode: gl.NPCPOLMODE === "each" ? "each" : "common",
+      };
+      Mp._hostPushState();
+      Mp.renderGameSettings();
+    }
     const me = Mp.me();
     if (me) { const prev = (entry.members || []).find((x) => x.name === me.name); if (prev) { me.ho = prev.ho; Mp._hostPushState(); } }
     Mp._sysChat("セーブ持ち寄り再開の部屋です。メンバーが揃ったら開始してください（セーブ地点から再開します）。");
@@ -17851,7 +18346,7 @@ const MpFlow = {
       if (m.id !== this.leadId) return;
       if (!this.REC_ALLOW.includes(msg.fn)) return;
       const fn = window[msg.fn];
-      if (typeof fn === "function") { try { fn(...(msg.args || [])); } catch (e) {} }
+      if (typeof fn === "function") { this._recRelay = true; try { fn(...(msg.args || [])); } catch (e) {} this._recRelay = false; }
       this._lastHash = "";
     } else if (msg.t === "storyPick") {
       if (this._choiceRelayFor === m.id) { this._choiceRelayFor = null; this.applyStoryChoice(msg.i | 0); }
@@ -17873,6 +18368,7 @@ const MpFlow = {
   togglePanelFold() { this.setPanelFolded(!this._panelFolded); this._se("select"); },
   renderFlowPanel() {
     const p = $("mpFlowPanel"); if (!p) return;
+    try { document.body.classList.toggle("mpSpectating", !!Mp.spectator); } catch (e) {} // 第14次 S2
     if (!Mp.role || Mp.phase === "none") { p.style.display = "none"; return; }
     // 戦闘中も含め、部屋に入っている間は常に表示する（mp-1.5.0で仕様変更）。
     // ゲーム開始後は自動で縮小され、アイコンだけになるので画面は塞がない
@@ -17884,17 +18380,33 @@ const MpFlow = {
     const inBattle = !!(window.MpBattle && ((Mp.role === "host" && MpBattle.hostActive) || (Mp.role === "guest" && MpBattle.guestActive)));
     $("mpFlowInfo").textContent = `場面：${inLobby ? "ロビー" : inBattle ? "戦闘" : this.scene === "story" ? "物語" : this.scene === "between" ? "作戦タイム" : this.scene === "map" ? "マップ" : this.scene === "battle" ? "戦闘" : "進行中"}${specN ? ` ／ 👁 ${specN}/${MP_SPEC_MAX}` : ""}`;
     this.applyStoryPermissions();
-    // ゲーム中の参加リクエスト（途中参加・見学・見学→参加）はフローパネルで承認する（ロビーではロビー側に出る）
+    // ゲーム中の参加リクエストはフローパネルでも承認できる（ロビーではロビー側に出る）。
+    // ただし途中参加の承認は第14次 P17で中央ウィンドウ（mpMidJoinModal）に一本化したため、ここには出さない
     const gp = $("mpGamePending");
     if (gp) {
-      if (!inLobby && Mp.role === "host" && Mp.pending.length) {
+      const list = Mp.pending.filter((pp) => !pp.midJoin);
+      if (!inLobby && Mp.role === "host" && list.length) {
         gp.style.display = "";
-        gp.innerHTML = Mp.pending.map((pp) => `<div class="small">${pp.name} さん${pp.specJoin ? "（見学→参加）" : pp.spectate ? "（見学）" : "（途中参加）"}の希望 <button type="button" onclick="Mp.approvePending('${pp.id}',true)">承認</button> <button type="button" class="sub" onclick="Mp.approvePending('${pp.id}',false)">拒否</button></div>`).join("");
+        gp.innerHTML = list.map((pp) => `<div class="small">${pp.name} さん${pp.specJoin ? "（見学→参加）" : pp.spectate ? "（見学）" : "（途中参加）"}の希望 <button type="button" onclick="Mp.approvePending('${pp.id}',true)">承認</button> <button type="button" class="sub" onclick="Mp.approvePending('${pp.id}',false)">拒否</button></div>`).join("");
       } else gp.style.display = "none";
     }
     const sr = $("mpSpecRow");
     if (sr) sr.style.display = Mp.spectator && Mp.settings && Mp.settings.spec === "join" ? "" : "none";
     $("mpLeadInfo").textContent = `回復担当：${leadName}`;
+    // 第14次 S1: 担当HOの一覧を見学者含め全員がいつでも見れるようにする（以前はゲーム中、見学者の画面にHO一覧が無かった）
+    {
+      const hos = $("mpFlowHos");
+      if (hos) {
+        const total = (typeof S !== "undefined" && S && Array.isArray(S.party) && S.party.length) ? Math.max(...S.party.map((c) => c.ho)) : Mp.hoCount();
+        const parts = [];
+        for (let ho = 1; ho <= total; ho++) {
+          const m = Mp.members.find((x) => !x.spectator && x.ho === ho && x.state === "on");
+          const npc = m && m.npcTakeover;
+          parts.push(`HO${ho}：${m ? (m.name + (npc ? "（NPC操作中）" : "")) : "NPC"}`);
+        }
+        hos.textContent = "担当HO：" + parts.join(" ／ ");
+      }
+    }
     // D1: パネルには「場面 → 回復担当 → 回復担当を指名ボタン → 設定ボタン」だけを置く（セーブ・ホスト交代・通報は設定内にあるためパネルからは外した）
     const lb = $("mpLeadBtn");
     if (lb) lb.style.display = Mp.role === "host" && !inLobby ? "" : "none";
@@ -17940,6 +18452,14 @@ const MpShop = {
     if ((c.ep || 0) < d.price) return "EPが足りません";
     return "";
   },
+  // 第14次 P1: 基礎値ブースト系パッシブの対象基礎値と表示名（購入時の上限確認に使う）
+  _boostBase(c, d) {
+    if (!c || !d) return null;
+    if (d.name === "一分の活泉") return { label: "基礎HP", value: c.baseHP || 0 };
+    if (d.name === "一分の魔脈") return { label: "基礎SP", value: c.baseMP || 0 };
+    if (d.name === "素早さの心得") return { label: "DEX", value: (c.stats && c.stats.DEX) || 0 };
+    return null;
+  },
   buy(ho, name) {
     if (!this.canControl(ho)) return;
     const c = typeof S !== "undefined" && S && S.party ? S.party.find((x) => x.ho === ho) : null;
@@ -17947,8 +18467,20 @@ const MpShop = {
     const reason = this.buyReason(c, d);
     if (reason) { Mp.showNotice(reason); if (window.SoundFX) SoundFX.play("cancel"); return; }
     if (window.SoundFX) SoundFX.play("select");
-    if (Mp.role === "host") this.hostBuy(Mp.me(), ho, name, false);
-    else if (Mp.guestConn) Mp.guestConn.send({ t: "epBuy", ho, name });
+    const exec = () => {
+      if (Mp.role === "host") this.hostBuy(Mp.me(), ho, name, false);
+      else if (Mp.guestConn) Mp.guestConn.send({ t: "epBuy", ho, name });
+    };
+    // 第14次 P1: 基礎値が上がる系のパッシブは、対象の基礎値が18以上のとき確認画面を出す（ホスト・参加者共通）。
+    // 実際の上限処理は「基礎値20まで」で、18では+2・19では+1だけ反映され、20では購入自体ができない
+    // （buyReason の passiveCapped で既に弾かれる）。文言はその実際の挙動に合わせる
+    const bb = this._boostBase(c, d);
+    if (bb && bb.value >= 18 && typeof passiveStatDelta === "function") {
+      const dl = passiveStatDelta(c, d);
+      Mp.localConfirm(`${c.name}の${bb.label}は ${bb.value} です。『${d.name}』で上がるのは基礎値の上限（20）までの分だけ（+${dl}）で、超過分は反映されません。購入しますか？`, exec);
+      return;
+    }
+    exec();
   },
   discard(ho, name) {
     if (!this.canControl(ho)) return;
@@ -17996,7 +18528,8 @@ window.mpPassiveShopHtml = function () {
     window.REFUND === "half"
       ? "破棄時は価格の半分（端数切り上げ）が払い戻されます"
       : "破棄時の払い戻しはありません";
-  let h = `<div class="epshop"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:16px">EPショップ</b><span class="small">作戦タイムでのみ利用できます／各HOの購入ボタンは、そのHOの担当者本人だけが押せます（NPCの分は誰も押せません。NPCの購入は購入方針による自動購入で行われます）／${refundNote}</span></div>`;
+  // 第14次 S2: 見学者はEPショップを見れるが操作できない見た目（グレーアウト＋注記）にする
+  let h = `<div class="epshop${Mp.spectator ? " mpSpecGrey" : ""}"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b style="font-size:16px">EPショップ</b><span class="small">作戦タイムでのみ利用できます／各HOの購入ボタンは、そのHOの担当者本人だけが押せます（NPCの分は誰も押せません。NPCの購入は購入方針による自動購入で行われます）／${refundNote}${Mp.spectator ? "／<b>見学中は操作できません</b>" : ""}</span></div>`;
   h += `<div style="margin-top:6px">` + chars.map((c) => {
     const ctrl = MpShop.controllerOf(c.ho);
     const who = ctrl ? (ctrl.isHost ? "ホスト" : ctrl.name + " さん") : "NPC";
@@ -18062,6 +18595,25 @@ try{ if("serviceWorker" in navigator){ window.addEventListener("load",function()
 /* I3: 確認画面（ローカル確認・セーブ完了後）は、セーブ選択画面など他のモーダルより必ず上に出す */
 #mpLocalConfirmModal{z-index:120}
 #mpSaveDoneModal{z-index:120}
+/* 第14次 B1: 設定・ヘルプのモーダルは戦闘バー（z-65）や進行パネル（z-65）より上に出す。
+   これが無いと「相手のターンを待っています」の戦闘バーが設定画面に食い込んで表示された */
+#mpSettingsModal{z-index:80}
+/* 第14次 P14: モーダルのカードが画面より縦に長くなると下の項目に届かなくなるため、カード自体をスクロール可能にする（全モーダル共通） */
+.epmodal>.card{max-height:88vh;overflow-y:auto}
+#mpSaveList{max-height:52vh;overflow-y:auto;padding-right:4px}
+#mpHelpModal{z-index:80}
+/* 第14次 B10: 戦闘ログの時刻列。[HH:MM] を左端の固定幅列にし、本文の開始位置を全行で揃える。
+   折り返した行は時刻列ぶんの空白が残る形になる（flex のため自然にそうなる） */
+#log>div{display:flex;align-items:flex-start}
+#log .mplogt{flex:0 0 3.7em;color:#9a8f6a;font-variant-numeric:tabular-nums;white-space:nowrap}
+#log .mplogb{flex:1 1 auto;min-width:0}
+/* 第14次 S2: 見学者が見るだけの項目のグレーアウト（操作できない見た目） */
+.mpSpecGrey{opacity:.55;filter:grayscale(.65)}
+body.mpSpectating .passPart{opacity:.55;filter:grayscale(.65)}
+/* 第14次 B2: チュートリアル戦闘の作戦会議でグレーアウトされる要素 */
+.mpTutGrey{opacity:.5}
+/* 第14次 B8: 「この方針で進める」ボタンの隣に出す承認状況の枠 */
+#mpIrrChecks{border:1px solid #a68d3f;border-radius:6px;padding:4px 8px;background:rgba(166,141,63,.12)}
 </style>
 
 <!-- 部屋作成 -->
@@ -18104,6 +18656,8 @@ try{ if("serviceWorker" in navigator){ window.addEventListener("load",function()
 <div id="mpPendingWrap" style="display:none"><h3>参加リクエスト</h3><div id="mpPendingList"></div></div>
 <h3>メンバー</h3>
 <div id="mpMemberList"></div>
+<div id="mpNameWrap"><h3>自分の名前</h3><p class="small">ロビーにいる間は、自分の名前を変更できます。変更は全員に同期されます（重複した名前はHO表記で区別されます）。</p>
+<p><input id="mpMyNameEdit" maxlength="20" style="max-width:220px"> <button type="button" class="sub" onclick="Mp.changeMyName()">名前を変更する</button> <span class="small" id="mpNameMsg"></span></p></div>
 <div id="mpWishWrap"><h3>希望HO</h3><p class="small">担当したいHOを選んでください。全員が希望を選び、希望が被らなかった場合は「これで確定させる」でそのまま決まります。希望が被った場合は「ダイスバトルで決定する」（1D100・出目が低い方が勝ち）で決めます。</p><div id="mpWishBtns"></div>
 <div id="mpWishDesc" class="small" style="margin-top:6px;line-height:1.7"></div>
 <p><button type="button" id="mpDiceBtn" onclick="Mp.runDiceBattle(false)">ダイスバトルで決定する</button>
@@ -18158,7 +18712,6 @@ try{ if("serviceWorker" in navigator){ window.addEventListener("load",function()
 <div id="mpBattleBtns" style="margin-top:6px">
 <button type="button" id="mpTimerPauseBtn" class="sub" style="display:none" onclick="MpBattle.togglePause()">タイマーを止める</button>
 <button type="button" id="mpNpcBtn" class="sub" style="display:none" onclick="MpBattle.hostNpcizeCurrent()">このキャラをNPCにする</button>
-<button type="button" id="mpIrrConfirmBtn" class="gold" style="display:none" onclick="MpBattle.irrConfirm()">作戦会議の方針を確認する</button>
 <button type="button" id="mpReturnBtn" class="gold" style="display:none" onclick="MpBattle.requestReturn()">復帰する（自分の操作に戻る）</button>
 </div>
 <div id="mpPropWrap" style="margin-top:8px;border-top:1px solid #5a4d2a;padding-top:8px">
@@ -18196,6 +18749,7 @@ try{ if("serviceWorker" in navigator){ window.addEventListener("load",function()
 <div id="mpFlowBody">
 <div class="small" id="mpFlowInfo"></div>
 <div class="small" id="mpLeadInfo" style="margin-top:4px"></div>
+<div class="small" id="mpFlowHos" style="margin-top:4px"></div>
 <div style="margin-top:4px">
 <button type="button" class="sub" id="mpLeadBtn" style="display:none" onclick="MpFlow.cycleLead()">回復担当を指名</button>
 </div>
@@ -18278,6 +18832,13 @@ try{ if("serviceWorker" in navigator){ window.addEventListener("load",function()
 <button type="button" class="sub" id="mpReadyNgBtn" onclick="MpFlow.answerReady(false)">まだ</button>
 <button type="button" class="gold" id="mpEnterBtn" style="display:none" onclick="MpFlow.enterRoom()">突入する</button>
 <button type="button" class="sub" id="mpReadyCancelBtn" style="display:none" onclick="MpFlow.cancelReady()">やめる</button></p>
+</div></div>
+
+<!-- 途中参加の承認（ホスト・中央ウィンドウ） -->
+<div id="mpMidJoinModal" style="display:none" class="epmodal"><div class="card" style="max-width:440px">
+<h3 style="margin-top:0">途中参加の希望</h3>
+<p id="mpMidJoinText"></p>
+<p><button type="button" onclick="Mp._midJoinAnswer(true)">承認する</button> <button type="button" class="sub" onclick="Mp._midJoinAnswer(false)">拒否する</button></p>
 </div></div>
 
 <!-- セーブ管理 -->
